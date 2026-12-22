@@ -1,0 +1,61 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { simulate, sunSide, findGlare, findTwilight, seatFamily } from '../assets/js/sim.js';
+import { CARS } from '../assets/js/cars.js';
+
+test('sunSide', () => {
+  assert.equal(sunSide(0, -5), 'none');
+  assert.equal(sunSide(0, 70), 'top');
+  assert.equal(sunSide(10, 20), 'front');
+  assert.equal(sunSide(170, 20), 'back');
+  assert.equal(sunSide(90, 20), 'right');
+  assert.equal(sunSide(-90, 20), 'left');
+});
+
+test('findTwilight spots sunrise and sunset', () => {
+  const pts = [-3, -1, 2, 5, 3, -2].map((sunAlt, i) => ({ sunAlt, ms: i * 6e4 }));
+  assert.deepEqual(findTwilight(pts), [{ kind: 'rise', ms: 2 * 6e4 }, { kind: 'set', ms: 5 * 6e4 }]);
+});
+
+test('findGlare: low sun straight ahead for a few minutes', () => {
+  const pts = Array.from({ length: 10 }, (_, i) => ({
+    ms: i * 6e4, dtMin: 1, dist: i * 1000, sunAlt: 8, rel: 5, cloud: 0.1,
+  }));
+  const glare = findGlare(pts);
+  assert.equal(glare.length, 1);
+  assert.equal(glare[0].kind, 'front');
+  assert.ok(glare[0].minutes >= 9);
+  // Thick cloud: no glare.
+  assert.deepEqual(findGlare(pts.map((p) => ({ ...p, cloud: 0.95 }))), []);
+});
+
+// Driving due north for an hour in Istanbul on a June evening: the sun is in the west, on the left.
+function northbound(depart) {
+  const samples = Array.from({ length: 61 }, (_, i) => ({ t: i * 60, lat: 41 + i * 0.01, lng: 29, dist: i * 1100, heading: 0 }));
+  return simulate({ samples, depart, car: CARS[0], opts: {}, weather: null });
+}
+
+test('evening drive north: the left side gets the sun', () => {
+  const r = northbound(Date.parse('2026-06-21T15:00:00Z'));
+  const dose = Object.fromEntries(r.seatKeys.map((k, i) => [k, r.dose[i]]));
+  assert.ok(dose.driver > dose.passenger, JSON.stringify(dose));
+  assert.ok(dose.rearLeft > dose.rearRight, JSON.stringify(dose));
+});
+
+test('night drive: no sun at all', () => {
+  const r = northbound(Date.parse('2026-06-21T22:00:00Z'));
+  assert.ok(r.dose.every((d) => d === 0), JSON.stringify(r.dose));
+});
+
+test('seatFamily: shade lovers get the coolest seats', () => {
+  const dose = [10, 9, 1, 5, 8];
+  const people = [
+    { name: 'Driver', pref: 'any' },
+    { name: 'Ada', pref: 'shade' },
+    { name: 'Can', pref: 'sun' },
+  ];
+  const result = seatFamily(people, dose);
+  assert.equal(result[0].name, 'Driver');
+  assert.equal(result.findIndex((p) => p && p.name === 'Ada'), 2);
+  assert.equal(result.findIndex((p) => p && p.name === 'Can'), 1);
+});

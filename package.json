@@ -1,0 +1,11 @@
+{
+  "name": "sunseat",
+  "private": true,
+  "description": "Which car seat will the sun hit? No build step; this file only runs the tests.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

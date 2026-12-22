@@ -2,6 +2,17 @@
 
 All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Backup routing service:** if OSRM is slow (10 s) or busy, the route comes from Valhalla (FOSSGIS) instead.
+- **Tests:** 28 automated tests (sun position checked against NOAA values, routes, simulation, translations, offline cache) that run on every push.
+
+### Fixed
+- Sunrise and sunset are computed for the place's own day, so a far-away route (for example Sydney seen from Türkiye) no longer shows the next day's times.
+- Atmospheric refraction was counted twice; sunrise and sunset times were 2–5 minutes off.
+- Accessibility: the cabin and park charts and the tan map now have spoken summaries, the language button's name matches its visible text, and the season table has no empty header cell.
+
 ## [1.1.0] - 2026-10-03
 
 ### Added
@@ -25,5 +36,6 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 - Top-down car with the sun orbiting it, per-seat timelines, map coloured by your seat's sun.
 - Best departure time (±3 h), glare warnings, driver arm index, family mode, Şahin sweat index, share card, TR/EN, light/dark.
 
+[Unreleased]: https://github.com/Cafu1107/sunseat/compare/v1.1.0...HEAD
 [1.1.0]: https://github.com/Cafu1107/sunseat/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Cafu1107/sunseat/releases/tag/v1.0.0

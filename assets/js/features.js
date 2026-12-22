@@ -38,7 +38,7 @@ export function renderCabin({ points, car, colorId }) {
     { values: th.map(([v]) => v), cls: 'hot', label: t('cabin.cabin') },
     { values: outT, cls: 'cool', label: t('cabin.out'), dash: true },
   ];
-  cabinChart = lineChart({ series, xLabels: [fmtTime(points[0].ms), fmtTime(points[points.length - 1].ms)] });
+  cabinChart = lineChart({ series, xLabels: [fmtTime(points[0].ms), fmtTime(points[points.length - 1].ms)], label: chartLabel(t('cabin.title'), series) });
   const box = $('cabinChart');
   box.innerHTML = `<div class="legend-row"><span><i class="hot"></i>${t('cabin.cabin')}</span><span><i class="cool"></i>${t('cabin.out')}</span></div>
     ${cabinChart.html}<div class="lc-tip" hidden></div>`;
@@ -69,12 +69,22 @@ export function moveCabinMarker(idx) {
   m.setAttribute('x1', x); m.setAttribute('x2', x);
 }
 
+// Ekran okuyucular için grafiğin özeti: her çizginin en düşük ve en yüksek değeri.
+function chartLabel(title, series) {
+  const parts = series.map((s) => t('chart.range', {
+    label: s.label, lo: Math.round(Math.min(...s.values)), hi: Math.round(Math.max(...s.values)),
+  }));
+  return `${title}. ${parts.join('. ')}.`;
+}
+
 // ---------- Bronzlaşma haritası ----------
 export function renderTan({ points, car, opts, seatIdx, seatKey }) {
   const r = tanMap(points, car, opts, seatIdx);
   const names = Object.fromEntries(PARTS.map((k) => [k, t('tan.n.' + k)]));
   names.left = t('tan.left'); names.right = t('tan.right');
-  $('tanFig').innerHTML = tanFigure(r.level, names);
+  const pct = (v) => (getLang() === 'tr' ? `%${Math.round(v * 100)}` : `${Math.round(v * 100)}%`);
+  const tanLabel = `${t('tan.title')}: ` + PARTS.map((k) => `${names[k]} ${pct(r.level[k] || 0)}`).join(', ');
+  $('tanFig').innerHTML = tanFigure(r.level, names, tanLabel);
   const seat = seatText(seatKey, getLang() === 'en');
   $('tanWho').innerHTML = r.level[r.top] < 0.08
     ? escapeHtml(t('tan.none', { seat }))
@@ -91,7 +101,7 @@ export function renderSeason({ samples, depart, car, opts, seatKeys, totalMin, m
   const scan = all.filter((c) => c.id !== 'chosen');
   const cols = all;
   const name = (c) => (c.id === 'chosen' ? t('season.chosen') : t('season.' + c.id));
-  let html = `<thead><tr><th></th>${cols.map((c) => `<th scope="col">${c.id === 'chosen' ? '<i class="ph ph-calendar-check"></i>' : `<i class="ph ${SEASON_ICON[c.id]}"></i>`}${escapeHtml(name(c))}</th>`).join('')}</tr></thead><tbody>`;
+  let html = `<thead><tr><td></td>${cols.map((c) => `<th scope="col">${c.id === 'chosen' ? '<i class="ph ph-calendar-check"></i>' : `<i class="ph ${SEASON_ICON[c.id]}"></i>`}${escapeHtml(name(c))}</th>`).join('')}</tr></thead><tbody>`;
   seatKeys.forEach((k, i) => {
     html += `<tr class="${i === mySeat ? 'is-mine' : ''}"><th scope="row" class="row">${escapeHtml(t('seat.' + k))}</th>`;
     cols.forEach((c) => {
@@ -169,7 +179,7 @@ export function renderPark({ res, hours, onPreview }) {
     { values: worst.temps, cls: 'hot', label: t('park.worst') },
     { values: best.temps, cls: 'cool', label: t('park.best') },
   ];
-  const chart = lineChart({ series, xLabels: [fmtTime(res.times[0]), fmtTime(res.times[res.times.length - 1])], ref: { value: res.tOut, label: t('park.out') } });
+  const chart = lineChart({ series, xLabels: [fmtTime(res.times[0]), fmtTime(res.times[res.times.length - 1])], ref: { value: res.tOut, label: t('park.out') }, label: chartLabel(t('park.temp'), series) });
   const cb = $('parkChart');
   cb.innerHTML = `<div class="legend-row"><span><i class="cool"></i>${t('park.best')}</span><span><i class="hot"></i>${t('park.worst')}</span><span><i class="ref"></i>${t('park.out')}</span></div>
     ${chart.html}<div class="lc-tip" hidden></div>`;

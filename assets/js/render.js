@@ -255,7 +255,7 @@ export function skyAt(alt) {
 
 // ---------- Çizgi grafik (sıcaklık) ----------
 // series: [{ values, cls, label, dash }]. Tek y ekseni, °C.
-export function lineChart({ series, xLabels, w = 340, h = 150, unit = '°C', marker = null, ref = null }) {
+export function lineChart({ series, xLabels, w = 340, h = 150, unit = '°C', marker = null, ref = null, label = '' }) {
   const pad = { l: 34, r: 56, t: 12, b: 22 };
   const all = series.flatMap((s) => s.values).concat(ref ? [ref.value] : []);
   let lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
@@ -266,7 +266,7 @@ export function lineChart({ series, xLabels, w = 340, h = 150, unit = '°C', mar
   const ticks = [];
   const step = Math.max(2, Math.ceil((hi - lo) / 4 / 2) * 2);
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
-  let out = `<svg class="lc" viewBox="0 0 ${w} ${h}" role="img">`;
+  let out = `<svg class="lc" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeHtml(label)}">`;
   ticks.forEach((v) => {
     out += `<line class="lc-grid" x1="${pad.l}" x2="${w - pad.r}" y1="${Y(v)}" y2="${Y(v)}"/>`;
     out += `<text class="lc-tick" x="${pad.l - 6}" y="${Y(v) + 3.5}" text-anchor="end">${v}°</text>`;
@@ -363,10 +363,10 @@ export function tanColor(v) {
   return 'rgb(184,52,42)';
 }
 // Önden görünüş: kişinin solu görselin sağında.
-export function tanFigure(level, names) {
+export function tanFigure(level, names, label = '') {
   const c = (k) => tanColor(level[k] || 0);
   const tt = (k) => `<title>${escapeHtml(names[k])}: %${Math.round((level[k] || 0) * 100)}</title>`;
-  return `<svg class="tan-fig" viewBox="0 0 200 230" role="img">
+  return `<svg class="tan-fig" viewBox="0 0 200 230" role="img" aria-label="${escapeHtml(label)}">
     <rect class="tan-seat" x="44" y="70" width="112" height="150" rx="22"/>
     <path class="tan-p" d="M100 4 a26 26 0 0 0 -26 26 v4 h52 v-4 a26 26 0 0 0 -26 -26 Z" style="fill:${c('head')}">${tt('head')}</path>
     <path class="tan-p" d="M74 34 v6 a26 26 0 0 0 26 26 V34 Z" style="fill:${c('faceR')}">${tt('faceR')}</path>

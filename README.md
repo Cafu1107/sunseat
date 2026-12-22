@@ -69,7 +69,7 @@ Logoya 5 kez dokun. Farları (tema düğmesini) yak. Şahin'i seç ve kontağı 
 
 ## Nasıl hesaplıyor?
 
-1. **Rota:** [OSRM](https://project-osrm.org), her yol parçasının süresiyle birlikte.
+1. **Rota:** [OSRM](https://project-osrm.org), her yol parçasının süresiyle birlikte. OSRM'in demo sunucusu meşgulse ya da 10 saniyede cevap vermezse [FOSSGIS'in Valhalla sunucusu](https://valhalla1.openstreetmap.de) kullanılır.
 2. **Güneş:** [SunCalc](https://github.com/mourner/suncalc) formülleri, tarayıcıda. Atmosferik kırılma dahil.
 3. **Kabin modeli:** Güneş yönü araba koordinatlarına çevrilir. Her cam (ön, 4 yan, arka, tavan) için yüzey normali, geçirgenlik ve tavan kenarı kesmesi hesaplanır. Her camın her koltuğa etkisi bir ağırlık tablosundan gelir. Karşı taraftaki koltuğa ancak alçak güneş ulaşır.
 4. **Bulut:** Bulut oranı doğrudan ışığı en fazla %75 azaltır.
@@ -93,7 +93,7 @@ python -m http.server 8000
 
 ## Veri kaynakları
 
-[OpenStreetMap](https://www.openstreetmap.org/copyright) (harita), [OSRM](https://project-osrm.org) (rota), [Photon](https://photon.komoot.io) (adres arama), [Open-Meteo](https://open-meteo.com) (hava). Hepsi ücretsiz ve anahtarsız. Yoğun kullanımda kendi sunucunu kurman önerilir.
+[OpenStreetMap](https://www.openstreetmap.org/copyright) (harita), [OSRM](https://project-osrm.org) ve [Valhalla](https://github.com/valhalla/valhalla) / [FOSSGIS](https://www.fossgis.de) (rota), [Photon](https://photon.komoot.io) (adres arama), [Open-Meteo](https://open-meteo.com) (hava). Hepsi ücretsiz ve anahtarsız. Yoğun kullanımda kendi sunucunu kurman önerilir.
 
 ## Lisans
 

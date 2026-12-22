@@ -1,4 +1,4 @@
-// Rota (OSRM), adres arama (Photon) ve rota üzerinde örnekleme.
+// Rota (OSRM, yedek olarak Valhalla), adres arama (Photon) ve rota üzerinde örnekleme.
 const RAD = Math.PI / 180;
 
 export function haversine(a, b) {
@@ -15,8 +15,33 @@ export function bearing(a, b) {
   return ((Math.atan2(y, x) / RAD) + 360) % 360;
 }
 
-// En fazla 3 güzergah döner (ilki OSRM'nin önerdiği).
+const OSRM_TIMEOUT = 10000;
+
+// İsteği hem kullanıcının iptaline hem de zaman aşımına bağlar.
+function withTimeout(signal, ms) {
+  if (!AbortSignal.timeout || !AbortSignal.any) return signal; // eski tarayıcılar: zaman aşımı yok
+  const timeout = AbortSignal.timeout(ms);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
+// En fazla 3 güzergah döner (ilki önerilen). OSRM'in demo sunucusu meşgulse, hata verirse ya da
+// 10 sn'de cevap vermezse FOSSGIS'in Valhalla sunucusu denenir. "Rota yok" cevabı kesin sayılır.
 export async function fetchRoutes(from, to, signal) {
+  try {
+    return await fetchOsrm(from, to, withTimeout(signal, OSRM_TIMEOUT));
+  } catch (e) {
+    if (signal && signal.aborted) throw e;
+    if (e.code === 'noroute') throw e;
+    try {
+      return await fetchValhalla(from, to, signal);
+    } catch (e2) {
+      if (signal && signal.aborted) throw e2;
+      throw e.code ? e : Object.assign(new Error('route'), { code: 'route' });
+    }
+  }
+}
+
+async function fetchOsrm(from, to, signal) {
   const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}` +
     '?overview=full&geometries=geojson&annotations=duration,distance&steps=false&alternatives=2';
   const res = await fetch(url, { signal });
@@ -29,6 +54,61 @@ export async function fetchRoutes(from, to, signal) {
     const ann = r.legs && r.legs[0] && r.legs[0].annotation;
     return prepare(coords, ann && ann.duration, ann && ann.distance, r.duration);
   });
+}
+
+async function fetchValhalla(from, to, signal) {
+  const body = {
+    locations: [{ lat: from.lat, lon: from.lng }, { lat: to.lat, lon: to.lng }],
+    costing: 'auto', alternates: 2, units: 'kilometers', language: 'en-US',
+  };
+  const url = 'https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body));
+  const res = await fetch(url, { signal });
+  if (res.status === 429) throw Object.assign(new Error('busy'), { code: 'busy' });
+  if (res.status === 400) throw Object.assign(new Error('noroute'), { code: 'noroute' });
+  if (!res.ok) throw Object.assign(new Error('route'), { code: 'route' });
+  const j = await res.json();
+  if (!j.trip) throw Object.assign(new Error('noroute'), { code: 'noroute' });
+  return [j, ...(j.alternates || [])].slice(0, 3).map((r) => valhallaRoute(r.trip));
+}
+
+// Valhalla'nın polyline6 biçimindeki şeklini [lat, lng] dizisine çevirir.
+export function decodePolyline(str, precision = 6) {
+  const factor = 10 ** precision;
+  const out = [];
+  let i = 0, lat = 0, lng = 0;
+  const next = () => {
+    let result = 0, shift = 0, b;
+    do {
+      b = str.charCodeAt(i++) - 63;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (i < str.length) {
+    lat += next();
+    lng += next();
+    out.push([lat / factor, lng / factor]);
+  }
+  return out;
+}
+
+// Valhalla her manevra için süre verir; süreyi manevranın parçalarına uzunluğa göre dağıtıyoruz.
+export function valhallaRoute(trip) {
+  const coords = [], durs = [];
+  for (const leg of trip.legs) {
+    const shape = decodePolyline(leg.shape);
+    const legDurs = new Array(Math.max(0, shape.length - 1)).fill(0);
+    for (const m of leg.maneuvers || []) {
+      const a = m.begin_shape_index, b = m.end_shape_index;
+      let len = 0;
+      for (let k = a; k < b; k++) len += haversine(shape[k], shape[k + 1]);
+      for (let k = a; k < b; k++) legDurs[k] = len ? m.time * haversine(shape[k], shape[k + 1]) / len : m.time / (b - a);
+    }
+    coords.push(...(coords.length ? shape.slice(1) : shape));
+    durs.push(...legDurs);
+  }
+  return prepare(coords, durs, null, trip.summary.time);
 }
 
 function prepare(coords, durs, dists, totalDur) {

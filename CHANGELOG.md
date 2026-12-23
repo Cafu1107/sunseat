@@ -4,6 +4,8 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
 ### Added
 - **The way back:** set a return time and both trips are added up seat by seat, with advice on where to sit going and coming back (or which single seat is coolest overall), glare on the way home and a button that opens the return as its own trip. The return time is kept in shared links.
 - **Rear window sunshades:** a switch for the mesh shades families put on the rear side windows (assumed to let about a third of the light through).
@@ -47,7 +49,8 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 - Top-down car with the sun orbiting it, per-seat timelines, map coloured by your seat's sun.
 - Best departure time (±3 h), glare warnings, driver arm index, family mode, Şahin sweat index, share card, TR/EN, light/dark.
 
-[Unreleased]: https://github.com/Cafu1107/sunseat/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Cafu1107/sunseat/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Cafu1107/sunseat/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Cafu1107/sunseat/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Cafu1107/sunseat/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Cafu1107/sunseat/releases/tag/v1.0.0

@@ -280,6 +280,24 @@
             <ul id="glareList" class="glare-list"></ul>
           </article>
 
+          <article class="x x-return reveal" id="returnCard">
+            <h3><i class="ph ph-arrows-left-right"></i> <span data-i18n="ret.title">Dönüş yolculuğu</span></h3>
+            <p class="x-sub" data-i18n="ret.sub">Aynı yoldan dönerken güneş öbür tarafa geçer. Dönüş saatini gir, iki yolu birlikte hesaplayalım.</p>
+            <button type="button" class="btn btn-accent" id="retGo"><i class="ph ph-arrow-u-up-left"></i> <span data-i18n="ret.go">Dönüşü de hesapla</span></button>
+            <div class="ret-body" id="retBody" hidden>
+              <div class="ret-side">
+                <div class="field-row">
+                  <div class="field"><label for="retDate" data-i18n="ret.date">Dönüş tarihi</label><input id="retDate" type="date"></div>
+                  <div class="field"><label for="retTime" data-i18n="ret.time">Dönüş saati</label><input id="retTime" type="time" step="300"></div>
+                </div>
+                <p class="ret-text" id="retText" role="status"></p>
+                <p class="x-foot" id="retFoot"></p>
+                <button type="button" class="link-btn" id="retOpen" hidden><span data-i18n="ret.open">Dönüşü ayrıntılı aç</span> <i class="ph ph-arrow-right"></i></button>
+              </div>
+              <table class="season ret-table" id="retTable"></table>
+            </div>
+          </article>
+
           <article class="x x-arm reveal" id="armCard">
             <h3><i class="ph ph-hand-waving"></i> <span data-i18n="arm.title">Şoför kolu endeksi</span></h3>
             <div class="arm-score"><span id="armScore">0</span><small>/10</small></div>

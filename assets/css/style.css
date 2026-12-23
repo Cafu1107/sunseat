@@ -618,6 +618,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .extras {
   grid-template-areas:
     "best best best best glare glare"
+    "return return return return return return"
     "cabin cabin cabin tan tan tan"
     "family family family family arm arm"
     "family family family family fact fact"
@@ -626,6 +627,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .extras:has(.x-sweat:not([hidden])) {
   grid-template-areas:
     "best best best best glare glare"
+    "return return return return return return"
     "cabin cabin cabin tan tan tan"
     "family family family family arm arm"
     "family family family family sweat sweat"
@@ -638,6 +640,16 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .x-badges { grid-area: badges; }
 .x-best { grid-area: best; }
 .x-glare { grid-area: glare; }
+.x-return { grid-area: return; }
+.x-return > .btn { justify-self: start; }
+.x-return > .btn[hidden], .ret-body[hidden], .link-btn[hidden] { display: none; }
+.ret-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
+.ret-side { display: grid; gap: 12px; justify-items: start; }
+.ret-side .field-row { width: 100%; }
+.ret-text { font-size: 15px; line-height: 1.5; }
+.season.ret-table { min-width: 0; }
+.ret-table th small { display: block; font: 500 11px var(--font-mono); color: var(--muted); }
+.ret-table thead td:first-child { width: 28%; }
 .x-arm { grid-area: arm; background: var(--road); color: #eef1f3; border-color: var(--road); }
 .x-arm .x-foot { color: #a8b1b9; }
 .x-family { grid-area: family; }
@@ -959,9 +971,9 @@ html[data-mode="park"] .lane { display: none; }
 @media (max-width: 1180px) {
   .extras, .extras:has(.x-sweat:not([hidden])) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "best best" "glare arm" "cabin cabin" "tan tan" "family family" "season season" "badges badges" "sweat fact";
+    grid-template-areas: "best best" "return return" "glare arm" "cabin cabin" "tan tan" "family family" "season season" "badges badges" "sweat fact";
   }
-  .extras:not(:has(.x-sweat:not([hidden]))) { grid-template-areas: "best best" "glare arm" "cabin cabin" "tan tan" "family family" "season season" "badges badges" "fact fact"; }
+  .extras:not(:has(.x-sweat:not([hidden]))) { grid-template-areas: "best best" "return return" "glare arm" "cabin cabin" "tan tan" "family family" "season season" "badges badges" "fact fact"; }
   .park-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 980px) {
@@ -988,7 +1000,8 @@ html[data-mode="park"] .lane { display: none; }
     grid-template-areas: none;
   }
   .extras > .x { grid-area: auto; }
-  .family-grid { grid-template-columns: minmax(0, 1fr); }
+  .family-grid, .ret-body { grid-template-columns: minmax(0, 1fr); }
+  .ret-table thead td:first-child { width: 36%; }
   .tan-grid { grid-template-columns: minmax(0, 130px) minmax(0, 1fr); }
   .install span { display: none; }
   .install { padding: 0 11px; }

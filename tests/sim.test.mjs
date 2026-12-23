@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { simulate, sunSide, findGlare, findTwilight, seatFamily, armIndex } from '../assets/js/sim.js';
+import { simulate, sunSide, findGlare, findTwilight, seatFamily, armIndex, compareTrips } from '../assets/js/sim.js';
 import { CARS, drivesOnLeft } from '../assets/js/cars.js';
 
 test('sunSide', () => {
@@ -44,6 +44,17 @@ test('right-hand drive: driver and passenger swap, the back row stays', () => {
   assert.deepEqual(r.dose.slice(2), l.dose.slice(2));
   // The sun is on the left: only the left-hand driver's window arm gets it.
   assert.ok(armIndex(l.points, CARS[0], {}) > armIndex(r.points, CARS[0], { rhd: true }));
+});
+
+test('compareTrips: swap seats when the sun changes sides, never suggest the driver seat', () => {
+  const c = compareTrips([0, 30, 40, 20, 5], [0, 35, 6, 20, 45]);
+  assert.deepEqual([c.out, c.back, c.stay], [4, 2, 3]);
+  assert.deepEqual(c.sum, [0, 65, 46, 40, 50]);
+  assert.equal(c.saved, 40 - (5 + 6));
+  // One seat wins both ways: nothing to gain.
+  assert.equal(compareTrips([9, 1, 5], [9, 2, 7]).saved, 0);
+  // Two-seater: the only passenger seat.
+  assert.equal(compareTrips([1, 9], [1, 9]).stay, 1);
 });
 
 test('drivesOnLeft knows the country codes', () => {

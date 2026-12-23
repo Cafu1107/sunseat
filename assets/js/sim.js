@@ -130,6 +130,15 @@ export function seasonScan({ samples, depart, car, opts, withChosen = false }) {
   });
 }
 
+// Gidiş ve dönüş: yolcu koltuklarını (sürücü hariç) karşılaştırır.
+// saved: dönüşte yer değiştirmenin, hep aynı koltukta oturmaya göre kazandırdığı güneş dakikası.
+export function compareTrips(out, back) {
+  const sum = out.map((d, i) => d + back[i]);
+  const coolest = (dose) => dose.reduce((best, d, i) => (i > 0 && (best < 0 || d < dose[best]) ? i : best), -1);
+  const a = coolest(out), b = coolest(back), stay = coolest(sum);
+  return { sum, out: a, back: b, stay, saved: sum[stay] - (out[a] + back[b]) };
+}
+
 // Aile modu: sürücü sabit, gölgeciler en serin koltuklara, güneşseverler en sıcaklara.
 export function seatFamily(people, dose) {
   const seats = dose.map((d, i) => ({ i, d }));

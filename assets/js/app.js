@@ -30,6 +30,7 @@ const state = {
   colorId: colorById(store.get('sunseat.color') || 'silver').id,
   tint: 0,
   roofOpen: true,
+  shades: false,
   rhd: store.get('sunseat.rhd') === '1',
   parkHours: 3,
   park: null,
@@ -63,7 +64,7 @@ const seatName = (i, mid = false) => {
   const s = t('seat.' + state.sim.seatKeys[i]);
   return mid ? s.toLocaleLowerCase(locale()) : s;
 };
-const simOpts = () => ({ tint: state.tint, roofOpen: state.roofOpen, rhd: state.rhd });
+const simOpts = () => ({ tint: state.tint, roofOpen: state.roofOpen, rhd: state.rhd, shades: state.shades });
 const compass = (deg) => t('compass')[Math.round(deg / 45) % 8];
 
 // ---------- Toast ----------
@@ -431,6 +432,7 @@ function updateCarUI() {
     $('roofLabel').textContent = t(car.roof === 'pano' ? 'roof.pano' : 'roof.soft');
     $('roofOpen').checked = state.roofOpen;
   } else sw.hidden = true;
+  $('shadesSwitch').hidden = car.seats <= 2;
   if (!$('goBtn').classList.contains('loading')) $('goLabel').textContent = goLabelText();
   $('builder').hidden = state.carId !== 'custom';
   if (state.carId === 'custom') renderBuilder();
@@ -1403,9 +1405,10 @@ function renderFamily() {
   const car = carById(state.carId);
   const list = $('familyList');
   list.innerHTML = '';
-  const icons = { sun: 'ph-sun', shade: 'ph-cloud', any: 'ph-shuffle' };
-  const cycle = { any: 'shade', shade: 'sun', sun: 'any' };
+  const icons = { sun: 'ph-sun', shade: 'ph-cloud', any: 'ph-shuffle', baby: 'ph-baby' };
+  const cycle = { any: 'shade', shade: 'sun', sun: car.seats > 2 ? 'baby' : 'any', baby: 'any' };
   state.family.slice(0, car.seats).forEach((p, i) => {
+    if (p.pref === 'baby' && car.seats <= 2) p.pref = 'any'; // arka koltuk yok
     const li = document.createElement('li');
     li.innerHTML = `<span class="role">${t(i === 0 ? 'family.driver' : 'family.rider')}</span>
       <input type="text" maxlength="14" value="${escapeHtml(p.name)}" aria-label="${t('family.name')} ${i + 1}">
@@ -1476,6 +1479,7 @@ function updateHash() {
   if (state.tint) h.set('ti', String(state.tint));
   if (!state.roofOpen) h.set('r', '0');
   if (state.rhd) h.set('sd', 'r');
+  if (state.shades) h.set('gs', '1');
   if (park) h.set('h', String(state.parkHours));
   else {
     if (state.mySeat) h.set('s', String(state.mySeat));
@@ -1508,6 +1512,7 @@ function readHash() {
   if (h.get('ti')) state.tint = Math.max(0, Math.min(80, Number(h.get('ti')) || 0));
   if (h.get('r') === '0') state.roofOpen = false;
   state.rhd = h.get('sd') === 'r';
+  state.shades = h.get('gs') === '1';
   if (h.get('s')) state.mySeat = Number(h.get('s')) || 0;
   if (h.get('ri')) state.pendingRouteIdx = Math.max(0, Math.min(2, Number(h.get('ri')) || 0));
   if (h.get('h')) state.parkHours = Math.max(1, Math.min(10, Number(h.get('h')) || 3));
@@ -1599,6 +1604,7 @@ function init() {
   $('tintOut').textContent = getLang() === 'tr' ? `%${state.tint}` : `${state.tint}%`;
 
   $('rhd').checked = state.rhd;
+  $('shades').checked = state.shades;
 
   renderPresets();
   renderCars();
@@ -1650,6 +1656,7 @@ function init() {
   });
   $('tint').addEventListener('change', updateHash);
   $('roofOpen').addEventListener('change', (e) => { state.roofOpen = e.target.checked; refreshResults(); if (state.sim && state.roofOpen && carById(state.carId).roof === 'soft') award('roofless'); });
+  $('shades').addEventListener('change', (e) => { state.shades = e.target.checked; refreshResults(); });
   $('rhd').addEventListener('change', (e) => {
     state.rhd = e.target.checked;
     store.set('sunseat.rhd', state.rhd ? '1' : '0');

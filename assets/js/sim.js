@@ -139,17 +139,23 @@ export function compareTrips(out, back) {
   return { sum, out: a, back: b, stay, saved: sum[stay] - (out[a] + back[b]) };
 }
 
-// Aile modu: sürücü sabit, gölgeciler en serin koltuklara, güneşseverler en sıcaklara.
+// Aile modu: sürücü sabit, bebek arkanın en serin koltuğuna (öne asla: hava yastığı), gölgeciler en serin koltuklara, güneşseverler en sıcaklara.
 export function seatFamily(people, dose) {
   const seats = dose.map((d, i) => ({ i, d }));
   const result = new Array(dose.length).fill(null);
   if (people[0]) result[0] = { ...people[0], seat: 0 };
   const rest = seats.slice(1).sort((a, b) => a.d - b.d);
   const riders = people.slice(1, dose.length).filter((p) => p.name.trim());
-  const order = { shade: 0, any: 1, sun: 2 };
+  const order = { baby: -1, shade: 0, any: 1, sun: 2 };
   const sorted = riders.map((p, k) => ({ ...p, k })).sort((a, b) => order[a.pref] - order[b.pref] || a.k - b.k);
   // Gölgeciler en serinden, güneşseverler en sıcaktan başlar.
   const pool = rest.slice();
+  for (const p of sorted.filter((x) => x.pref === 'baby')) {
+    const idx = pool.findIndex((s) => s.i >= 2);
+    if (idx < 0) continue;
+    const s = pool.splice(idx, 1)[0];
+    result[s.i] = { ...p, seat: s.i };
+  }
   for (const p of sorted.filter((x) => x.pref === 'shade')) { const s = pool.shift(); if (s) result[s.i] = { ...p, seat: s.i }; }
   for (const p of sorted.filter((x) => x.pref === 'sun').reverse()) { const s = pool.pop(); if (s) result[s.i] = { ...p, seat: s.i }; }
   for (const p of sorted.filter((x) => x.pref === 'any')) {

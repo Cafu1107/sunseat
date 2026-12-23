@@ -46,6 +46,22 @@ test('right-hand drive: driver and passenger swap, the back row stays', () => {
   assert.ok(armIndex(l.points, CARS[0], {}) > armIndex(r.points, CARS[0], { rhd: true }));
 });
 
+test('rear sunshades cool the back row, not the front side windows', () => {
+  const at = Date.parse('2026-06-21T15:00:00Z');
+  const bare = northbound(at), shaded = northbound(at, { shades: true });
+  assert.ok(shaded.dose[2] < bare.dose[2] * 0.7, `${shaded.dose[2]} vs ${bare.dose[2]}`);
+  assert.equal(shaded.points[0].win.fl, bare.points[0].win.fl);
+});
+
+test('seatFamily: a baby gets the coolest rear seat, never the front', () => {
+  const people = [{ name: 'A', pref: 'any' }, { name: 'B', pref: 'shade' }, { name: 'C', pref: 'baby' }];
+  const seated = seatFamily(people, [50, 1, 30, 20, 10]);
+  assert.equal(seated[4].name, 'C');
+  assert.equal(seated[1].name, 'B');
+  // Two seats: no place for a baby.
+  assert.equal(seatFamily([{ name: 'A', pref: 'any' }, { name: 'C', pref: 'baby' }], [5, 1])[1], null);
+});
+
 test('compareTrips: swap seats when the sun changes sides, never suggest the driver seat', () => {
   const c = compareTrips([0, 30, 40, 20, 5], [0, 35, 6, 20, 45]);
   assert.deepEqual([c.out, c.back, c.stay], [4, 2, 3]);

@@ -33,9 +33,12 @@
 | 🧍 **Bronzlaşma haritası** | Seçtiğin koltukta güneşin vücudunun neresine vurduğunu gösterir, krem önerir. |
 | 🍂 **Dört mevsim** | Aynı yol ve saat: ilkbahar, yaz, sonbahar, kış yan yana. |
 | ⏰ **En iyi çıkış saati** | ±3 saati tarar: "17:15'te çıkarsan koltuğun %48 daha az güneş alır." |
+| 🔁 **Dönüş yolculuğu** | Dönüş saatini gir: gidişte ve dönüşte hangi koltuk daha serin, yer değiştirmeye değer mi, toplam kaç dakika güneş? |
 | 😎 **Göz kamaşması** | Alçak güneş tam karşıdaysa ya da dikiz aynasına vuruyorsa saatini ve kilometresini söyler. |
-| 💪 **Şoför kolu endeksi** | Sol ön camdan gelen ışık ve UV ile "kamyoncu kolu" riskini 10 üzerinden puanlar. |
-| 👨‍👩‍👧 **Aile modu** | Güneşsever ve gölgecileri koltuklara kavgasız dağıtır. |
+| 💪 **Şoför kolu endeksi** | Sürücü camından gelen ışık ve UV ile "kamyoncu kolu" riskini 10 üzerinden puanlar. |
+| 👨‍👩‍👧 **Aile modu** | Güneşsever ve gölgecileri koltuklara kavgasız dağıtır; bebeğe arkanın en serin yerini ayırır. |
+| 🇬🇧 **Direksiyon sağda** | İngiltere, Kıbrıs, Japonya gibi ülkelerde sürücü sağa oturur (ülkeye göre kendiliğinden, istersen elle). |
+| 🪟 **Arka güneşlik** | Arka yan camlara takılan file güneşlikler hesaba katılır. |
 | ☁️ **Gerçek hava** | Open-Meteo'dan bulut, UV ve sıcaklık çeker (16 gün ileriye kadar). |
 | 🖼️ **Paylaşım kartı** | Sonucu 1080x1350 PNG olarak indir. Bağlantı her ayarı URL'de taşır. |
 | ⭐ **Kayıtlı rotalar** | Sık gittiğin rotayı kaydet, tek dokunuşla aç. |
@@ -111,7 +114,7 @@ python -m http.server 8000
 
 - Route map coloured by the sun on *your* seat, up to 3 alternative routes with the shadiest one marked, and an animated top-down car under a live sky you can scrub or play.
 - Precise location picking: street-level search, a fixed-pin "pick on map" mode, GPS and pasted coordinates.
-- Per-seat timelines, the best departure time within ±3 hours, glare warnings, cabin temperature (paint colour matters), a tan map, a four-season comparison, a "trucker arm" index, family seating mode, saved routes, 15 hidden badges and a share card.
+- Per-seat timelines, the best departure time within ±3 hours, glare warnings, cabin temperature (paint colour matters), a tan map, a four-season comparison, a "trucker arm" index, family seating mode with a baby seat, the return trip added up with seat-swap advice, right-hand drive, rear sunshades, saved routes, 15 hidden badges and a share card.
 - **Park mode:** which way should the nose point so the steering wheel stays coolest, and how hot the cabin will be when you return.
 - Installable as a PWA; routes you viewed before still open offline.
 - Car models matter: windscreen rake, window height, rear glass angle, privacy glass, panoramic or all-glass roofs, 7-seaters, a roadster with the top down, a Tofaş Şahin with no AC (sweat index unlocked), or describe your own car.

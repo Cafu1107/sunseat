@@ -6,6 +6,8 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 
 ### Added
 - **The way back:** set a return time and both trips are added up seat by seat, with advice on where to sit going and coming back (or which single seat is coolest overall), glare on the way home and a button that opens the return as its own trip. The return time is kept in shared links.
+- **Rear window sunshades:** a switch for the mesh shades families put on the rear side windows (assumed to let about a third of the light through).
+- **Baby seat in family mode:** tap a passenger's preference until it says "Baby" and they get the coolest seat in the back, never the front.
 - **Right-hand drive:** a "Steering wheel on the right" switch moves the driver to the right in the results, the car drawings, the tan map and the driver arm index. It turns on by itself when the trip starts in a country that drives on the left (UK, Cyprus, Japan, Australia…) unless you set it yourself; shared links keep it.
 
 ### Fixed

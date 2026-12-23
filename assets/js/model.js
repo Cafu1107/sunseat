@@ -8,6 +8,7 @@ const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, 
 
 export const SEAT_KEYS = ['driver', 'passenger', 'rearLeft', 'rearMid', 'rearRight', 'thirdLeft', 'thirdRight'];
 export const seatKeysFor = (n) => (n <= 2 ? SEAT_KEYS.slice(0, 2) : n >= 7 ? SEAT_KEYS.slice() : SEAT_KEYS.slice(0, 5));
+export const hasRearGlass = (car) => car.seats > 2;
 export const WINDOW_KEYS = ['ws', 'fl', 'fr', 'rl', 'rr', 'rw', 'roof'];
 
 // Hangi camdan giren ışık hangi koltuğa ne kadar düşer (yakın taraf).
@@ -35,14 +36,17 @@ const MIRROR = { driver: 'passenger', passenger: 'driver' };
 // 7 koltukta ikinci sıra, arka camın ışığını üçüncü sıranın arkasından alır.
 const SEVEN_RW = { rearLeft: 0.3, rearMid: 0.35, rearRight: 0.3 };
 
+// Takılıp çıkarılan file güneşlik: arka yan camdan geçen ışığın kabaca üçte biri kalır (varsayım).
+const SHADE_T = 0.35;
+
 export function buildCabin(car, opts) {
   const b = BODIES[car.body];
   const film = 1 - (opts.tint || 0) / 100;
   const rake = b.wsRake * RAD;
   const side = (s) => norm([s * Math.cos(10 * RAD), 0, Math.sin(10 * RAD)]);
   const rearT = (car.privacy ? 0.3 : 0.8) * film;
+  const rearSideT = hasRearGlass(car) ? rearT * (opts.shades ? SHADE_T : 1) : 0;
   const topless = car.roof === 'soft' && opts.roofOpen;
-  const hasRear = car.seats > 2;
 
   let roofT = 0;
   if (car.roof === 'pano') roofT = opts.roofOpen ? 0.2 : 0.03;
@@ -54,8 +58,8 @@ export function buildCabin(car, opts) {
     ws:   { n: [0, Math.cos(rake), Math.sin(rake)], T: 0.72, max: topless ? 90 : 76, k: 1 },
     fl:   { n: side(-1), T: 0.8 * film, max: sideMax, k: b.glass },
     fr:   { n: side(1),  T: 0.8 * film, max: sideMax, k: b.glass },
-    rl:   { n: side(-1), T: hasRear ? rearT : 0, max: sideMax, k: b.glass },
-    rr:   { n: side(1),  T: hasRear ? rearT : 0, max: sideMax, k: b.glass },
+    rl:   { n: side(-1), T: rearSideT, max: sideMax, k: b.glass },
+    rr:   { n: side(1),  T: rearSideT, max: sideMax, k: b.glass },
     rw:   { n: norm(b.rw), T: topless ? 0 : rearT, max: b.rwMax, k: 1 },
     roof: { n: [0, 0, 1], T: roofT, max: 91, k: 1 },
   };

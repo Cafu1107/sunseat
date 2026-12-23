@@ -119,6 +119,16 @@ export function renderSeason({ samples, depart, car, opts, seatKeys, totalMin, m
 }
 
 // ---------- Rozetler ----------
+// Kenardaki rozetlerin ipucu ekranın dışına taşmasın: gerektiği kadar yana kaydır.
+function keepTipInside(e) {
+  const tip = e.target.closest('.badge-i')?.querySelector('.tipx');
+  if (!tip) return;
+  tip.style.setProperty('--dx', '0px');
+  const r = tip.getBoundingClientRect(), edge = document.documentElement.clientWidth - 8;
+  const dx = r.right > edge ? edge - r.right : r.left < 8 ? 8 - r.left : 0;
+  tip.style.setProperty('--dx', `${dx}px`);
+}
+
 export function renderBadges(fresh) {
   $('badgeCount').textContent = `${badgeCount()}/${BADGES.length}`;
   $('badgeList').innerHTML = BADGES.map((b) => {
@@ -128,6 +138,8 @@ export function renderBadges(fresh) {
       <i class="ph${on ? '-fill' : ''} ${on ? b.icon : 'ph-lock-simple'}"></i>
       <span class="tipx">${on ? `<b>${escapeHtml(n)}</b>` : `<b>${escapeHtml(t('badges.locked'))}</b>`}${escapeHtml(d)}</span></li>`;
   }).join('');
+  $('badgeList').onpointerover = keepTipInside;
+  $('badgeList').querySelectorAll('.badge-i').forEach((el) => el.addEventListener('focus', keepTipInside));
 }
 
 // ---------- Park ----------

@@ -908,11 +908,11 @@ html[data-mode="park"] .lane { display: none; }
 .badge-i.fresh { animation: badge-pop .7s var(--ease-spring); }
 @keyframes badge-pop { 0% { transform: scale(.3) rotate(-30deg); } 100% { transform: none; } }
 .badge-i .tipx {
-  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5;
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(calc(-50% + var(--dx, 0px))); z-index: 5;
   background: var(--ink); color: var(--bg); font: 500 12px var(--font-body); padding: 6px 9px; border-radius: 8px;
-  width: max-content; max-width: 200px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .15s;
+  width: max-content; max-width: 200px; text-align: center; display: none; pointer-events: none;
 }
-.badge-i:hover .tipx, .badge-i:focus-visible .tipx { opacity: 1; }
+.badge-i:hover .tipx, .badge-i:focus-visible .tipx { display: block; }
 .badge-i .tipx b { display: block; }
 
 /* ---------- Park sonuçları ---------- */

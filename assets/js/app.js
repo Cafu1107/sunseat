@@ -15,7 +15,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* gizli sekme */ } },
 };
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SITE = 'cafu1107.github.io/sunseat';
+const SITE = 'cankaragoz11.github.io/sunseat';
 
 function loadCustom() {
   try { return { ...CUSTOM_DEFAULT, ...JSON.parse(store.get('sunseat.custom') || '{}') }; } catch (e) { return { ...CUSTOM_DEFAULT }; }

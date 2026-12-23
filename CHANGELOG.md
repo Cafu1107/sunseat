@@ -49,8 +49,8 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 - Top-down car with the sun orbiting it, per-seat timelines, map coloured by your seat's sun.
 - Best departure time (±3 h), glare warnings, driver arm index, family mode, Şahin sweat index, share card, TR/EN, light/dark.
 
-[Unreleased]: https://github.com/Cafu1107/sunseat/compare/v1.3.0...HEAD
-[1.3.0]: https://github.com/Cafu1107/sunseat/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/Cafu1107/sunseat/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/Cafu1107/sunseat/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/Cafu1107/sunseat/releases/tag/v1.0.0
+[Unreleased]: https://github.com/cankaragoz11/sunseat/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/cankaragoz11/sunseat/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/cankaragoz11/sunseat/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/cankaragoz11/sunseat/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/cankaragoz11/sunseat/releases/tag/v1.0.0

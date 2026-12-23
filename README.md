@@ -6,12 +6,12 @@
 
 **Güneş hangi koltuğa vuracak?** Rotanı, çıkış saatini ve arabanı seç; yol boyunca her koltuğa ne kadar güneş geldiğini dakika dakika gör.
 
-[![Canlı site](https://img.shields.io/badge/canl%C4%B1-cafu1107.github.io%2Fsunseat-f5b800?style=flat-square)](https://cafu1107.github.io/sunseat/)
+[![Canlı site](https://img.shields.io/badge/canl%C4%B1-cankaragoz11.github.io%2Fsunseat-f5b800?style=flat-square)](https://cankaragoz11.github.io/sunseat/)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-2b3035?style=flat-square)](LICENSE)
 ![Bağımlılık yok](https://img.shields.io/badge/build-yok-2b3035?style=flat-square)
 ![TR / EN](https://img.shields.io/badge/dil-TR%20%2F%20EN-2b3035?style=flat-square)
 
-[**Siteyi aç**](https://cafu1107.github.io/sunseat/) · [English](#english)
+[**Siteyi aç**](https://cankaragoz11.github.io/sunseat/) · [English](#english)
 
 <img src="docs/screenshot-light.png" alt="Sunseat: Ankara İzmir rotası, Tofaş Şahin seçili" width="900">
 
@@ -88,7 +88,7 @@ Kod: [`model.js`](assets/js/model.js) (ışık modeli), [`sim.js`](assets/js/sim
 Derleme adımı yok. ES modülleri yüzünden bir HTTP sunucusu gerekiyor:
 
 ```bash
-git clone https://github.com/Cafu1107/sunseat.git
+git clone https://github.com/cankaragoz11/sunseat.git
 cd sunseat
 python -m http.server 8000
 # http://localhost:8000

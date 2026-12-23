@@ -4,6 +4,8 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
 ### Added
 - **Backup routing service:** if OSRM is slow (10 s) or busy, the route comes from Valhalla (FOSSGIS) instead.
 - **Tests:** 28 automated tests (sun position checked against NOAA values, routes, simulation, translations, offline cache) that run on every push.
@@ -36,6 +38,7 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 - Top-down car with the sun orbiting it, per-seat timelines, map coloured by your seat's sun.
 - Best departure time (±3 h), glare warnings, driver arm index, family mode, Şahin sweat index, share card, TR/EN, light/dark.
 
-[Unreleased]: https://github.com/Cafu1107/sunseat/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Cafu1107/sunseat/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Cafu1107/sunseat/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Cafu1107/sunseat/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Cafu1107/sunseat/releases/tag/v1.0.0

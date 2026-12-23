@@ -1,5 +1,5 @@
 // Sunseat service worker: uygulama kabuğu çevrimdışı açılır, daha önce bakılan rota ve hava verisi önbellekten gelir.
-const VERSION = 'sunseat-v1.1.0';
+const VERSION = 'sunseat-v1.2.0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'assets/css/style.css', 'assets/favicon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',

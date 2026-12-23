@@ -58,8 +58,8 @@ export function silhouetteSVG(car) {
 
 // ---------- Üstten araba ----------
 // Arabanın burnu yukarı bakar. Güneş, burna göre açısı (rel) kadar döndürülmüş yörüngede.
-// Koltuk dikdörtgenleri [x, y, w, h]; sıra SEAT_KEYS ile aynı.
-export function seatLayout(n, left, W, y0, y1, inset) {
+// Koltuk dikdörtgenleri [x, y, w, h]; sıra SEAT_KEYS ile aynı (sağdan direksiyonda sürücü sağda çizilir).
+export function seatLayout(n, left, W, y0, y1, inset, rhd = false) {
   const span = y1 - y0, inner = W - inset * 2, cx = left + W / 2;
   const rows = n <= 2 ? [[0.18, 0.5]] : n >= 7 ? [[0.03, 0.27], [0.37, 0.27], [0.71, 0.26]] : [[0.08, 0.34], [0.56, 0.34]];
   const sw = inner * (n <= 2 ? 0.38 : 0.36);
@@ -70,10 +70,11 @@ export function seatLayout(n, left, W, y0, y1, inset) {
     else if (r === 1) out.push([left + inset + 3, y, sw * 0.82, h], [cx - sw * 0.36, y, sw * 0.72, h], [left + W - inset - 3 - sw * 0.82, y, sw * 0.82, h]);
     else out.push([left + inset + 6, y, sw * 0.9, h], [left + W - inset - 6 - sw * 0.9, y, sw * 0.9, h]);
   });
+  if (rhd) [out[0], out[1]] = [out[1], out[0]];
   return out;
 }
 
-export function buildCarView(svg, car, seatLabels, compassLabels, paint) {
+export function buildCarView(svg, car, seatLabels, compassLabels, paint, rhd = false) {
   svg.innerHTML = '';
   const b = BODIES[car.body];
   const cx = 150, cy = 150;
@@ -145,7 +146,7 @@ export function buildCarView(svg, car, seatLabels, compassLabels, paint) {
 
   // Koltuklar
   const seats = [];
-  const pos = seatLayout(car.seats, left, W, Y(rf), Y(rt), inset);
+  const pos = seatLayout(car.seats, left, W, Y(rf), Y(rt), inset, rhd);
   pos.forEach(([x, y, w, sh], i) => {
     const g = el('g', { 'data-seat': i, style: 'cursor:pointer' }, svg);
     const r = el('rect', { class: 'cv-seat', x, y, width: w, height: sh, rx: 7 }, g);
@@ -210,12 +211,12 @@ export function drawStrip(canvas, points, seatIndex) {
 }
 
 // ---------- Aile modu mini araba ----------
-export function familyCarSVG(car, assignment, labels) {
+export function familyCarSVG(car, assignment, labels, rhd = false) {
   const b = BODIES[car.body];
   const W = 120 * b.wid, L = 200 * b.len;
   const x = 110 - W / 2, y = 10;
   const rf = y + L * b.roofFrom, rt = y + L * b.roofTo;
-  const pos = seatLayout(car.seats, x, W, rf, rt, 4);
+  const pos = seatLayout(car.seats, x, W, rf, rt, 4, rhd);
   let out = `<svg class="family-car" viewBox="0 0 220 ${L + 20}" role="img" aria-label="${labels.aria}">`;
   out += `<path class="cv-body" d="${bodyPath(x, y, W, L, car.body)}"/>`;
   pos.forEach(([sx, sy, w, sh], i) => {

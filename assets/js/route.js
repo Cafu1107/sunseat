@@ -196,7 +196,7 @@ function placeLabel(p) {
 function toPlace(f) {
   const p = f.properties || {};
   const l = placeLabel(p);
-  return { name: l.name, detail: l.detail, kind: placeKind(p), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
+  return { name: l.name, detail: l.detail, kind: placeKind(p), cc: p.countrycode || '', lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
 }
 
 // Photon köyleri bazen ilçe merkezinden önce getiriyor ("Sapanca" -> Diyarbakır'daki köy).
@@ -230,7 +230,7 @@ export async function reversePlace(lat, lng, lang) {
     const f = j.features && j.features[0];
     if (f) {
       const p = toPlace(f);
-      if (p.name) return { name: p.name, detail: p.detail };
+      if (p.name) return { name: p.name, detail: p.detail, cc: p.cc };
     }
   } catch (e) { /* koordinatla devam */ }
   return { name: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, detail: '' };

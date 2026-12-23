@@ -1,5 +1,5 @@
 import { t, setLang, getLang, applyI18n, locale } from './i18n.js';
-import { CARS, carById, COLORS, colorById, BODY_KEYS, setCustom, CUSTOM_DEFAULT } from './cars.js';
+import { CARS, carById, COLORS, colorById, BODY_KEYS, setCustom, CUSTOM_DEFAULT, drivesOnLeft } from './cars.js';
 import { fetchRoutes, sampleRoute, searchPlaces, reversePlace, haversine } from './route.js';
 import { fetchWeather } from './weather.js';
 import { simulate, findGlare, findTwilight, armIndex, sweatLiters, departureScan, seatFamily, sunSide } from './sim.js';
@@ -30,6 +30,7 @@ const state = {
   colorId: colorById(store.get('sunseat.color') || 'silver').id,
   tint: 0,
   roofOpen: true,
+  rhd: store.get('sunseat.rhd') === '1',
   parkHours: 3,
   park: null,
   routes: [], routeIdx: 0, altDoses: null,
@@ -61,6 +62,7 @@ const seatName = (i, mid = false) => {
   const s = t('seat.' + state.sim.seatKeys[i]);
   return mid ? s.toLocaleLowerCase(locale()) : s;
 };
+const simOpts = () => ({ tint: state.tint, roofOpen: state.roofOpen, rhd: state.rhd });
 const compass = (deg) => t('compass')[Math.round(deg / 45) % 8];
 
 // ---------- Toast ----------
@@ -134,7 +136,7 @@ function placeMarkers(focus, zoom = 15) {
 // Bir noktayı A ya da B yapar. İsim yoksa adresini sonradan bulur.
 let dragTipShown = false;
 async function setPoint(which, place, { fly = true, zoom = 15, remember = true, rerun = true } = {}) {
-  const p = { name: place.name || `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`, detail: place.detail || '', lat: place.lat, lng: place.lng };
+  const p = { name: place.name || `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`, detail: place.detail || '', cc: place.cc || '', lat: place.lat, lng: place.lng };
   state[which] = p;
   $(which).value = placeText(p);
   placeMarkers(fly ? which : null, zoom);
@@ -145,9 +147,10 @@ async function setPoint(which, place, { fly = true, zoom = 15, remember = true, 
   if (!place.name) {
     const r = await reversePlace(p.lat, p.lng, getLang());
     if (state[which] !== p) return;
-    p.name = r.name; p.detail = r.detail;
+    p.name = r.name; p.detail = r.detail; p.cc = r.cc || '';
     $(which).value = placeText(p);
   }
+  if (which === 'from') autoWheelSide();
   if (remember) rememberPlace(p);
   if (rerun && (state.mode === 'park' ? state.park : state.sim && state.from && state.to)) run();
 }
@@ -159,7 +162,7 @@ function recentPlaces() {
 function rememberPlace(p) {
   if (!p.name || /^-?\d+\.\d+, -?\d+\.\d+$/.test(p.name)) return;
   const list = recentPlaces().filter((x) => Math.abs(x.lat - p.lat) > 1e-4 || Math.abs(x.lng - p.lng) > 1e-4);
-  list.unshift({ name: p.name, detail: p.detail || '', lat: p.lat, lng: p.lng });
+  list.unshift({ name: p.name, detail: p.detail || '', cc: p.cc || '', lat: p.lat, lng: p.lng });
   store.set('sunseat.recent', JSON.stringify(list.slice(0, 5)));
 }
 
@@ -333,8 +336,8 @@ function saveCurrentRoute() {
   if (!state.from || !state.to) return;
   const list = savedRoutes().filter((s) => !(s.from.name === state.from.name && s.to.name === state.to.name && s.time === $('time').value));
   list.unshift({
-    from: { name: state.from.name, lat: state.from.lat, lng: state.from.lng },
-    to: { name: state.to.name, lat: state.to.lat, lng: state.to.lng },
+    from: { name: state.from.name, cc: state.from.cc || '', lat: state.from.lat, lng: state.from.lng },
+    to: { name: state.to.name, cc: state.to.cc || '', lat: state.to.lat, lng: state.to.lng },
     time: $('time').value, carId: state.carId,
   });
   store.set('sunseat.saved', JSON.stringify(list.slice(0, 8)));
@@ -381,8 +384,8 @@ function renderPresets() {
     b.className = 'chip';
     b.textContent = p.label;
     b.addEventListener('click', () => {
-      state.from = { ...p.from };
-      state.to = { ...p.to };
+      state.from = { ...p.from, cc: 'TR' };
+      state.to = { ...p.to, cc: 'TR' };
       $('from').value = p.from.name;
       $('to').value = p.to.name;
       placeMarkers();
@@ -441,6 +444,19 @@ function goLabelText() {
 function refreshResults() {
   if (state.mode === 'park' && state.park) { runPark({ quiet: true }); return; }
   if (state.sim) { recompute(); updateHash(); }
+}
+
+// Direksiyon tarafı: kullanıcı elle seçmediyse çıkış noktasının ülkesine göre ayarlanır.
+function setWheelSide(rhd) {
+  state.rhd = rhd;
+  $('rhd').checked = rhd;
+}
+function autoWheelSide() {
+  if (store.get('sunseat.rhd') != null || !state.from || !state.from.cc) return;
+  const rhd = drivesOnLeft(state.from.cc);
+  if (rhd === state.rhd) return;
+  setWheelSide(rhd);
+  if (rhd) toast(t('rhd.auto'));
 }
 
 function selectCar(id) {
@@ -647,7 +663,7 @@ async function resolvePlace(which) {
   const res = await searchPlaces(q, getLang(), undefined, searchBias());
   if (!res.length) throw Object.assign(new Error('nf'), { code: 'notFound', q });
   const p = res[0];
-  state[which] = { name: p.name, detail: p.detail, lat: p.lat, lng: p.lng };
+  state[which] = { name: p.name, detail: p.detail, cc: p.cc, lat: p.lat, lng: p.lng };
   $(which).value = placeText(state[which]);
   placeMarkers();
   return state[which];
@@ -710,6 +726,7 @@ async function run() {
     const from = await resolvePlace('from');
     const to = await resolvePlace('to');
     if (!from || !to) { showError(t('err.places')); return; }
+    autoWheelSide();
     if (haversine([from.lat, from.lng], [to.lat, to.lng]) < 300) { showError(t('err.same')); return; }
 
     const key = `${from.lat.toFixed(5)},${from.lng.toFixed(5)};${to.lat.toFixed(5)},${to.lng.toFixed(5)}`;
@@ -754,7 +771,7 @@ async function run() {
 
 function compute() {
   const car = carById(state.carId);
-  const opts = { tint: state.tint, roofOpen: state.roofOpen };
+  const opts = simOpts();
   state.sim = simulate({ samples: state.samples, depart: state.depart, car, opts, weather: state.weather });
   state.mySeat = Math.min(state.mySeat, state.sim.seatKeys.length - 1);
   state.scan = departureScan({ samples: state.samples, depart: state.depart, car, opts, weather: state.weather, seat: state.mySeat });
@@ -765,7 +782,7 @@ function compute() {
 function computeAlts() {
   if (state.routes.length < 2) { state.altDoses = null; return; }
   const car = carById(state.carId);
-  const opts = { tint: state.tint, roofOpen: state.roofOpen };
+  const opts = simOpts();
   state.altDoses = state.routes.map((r, i) => (i === state.routeIdx
     ? state.sim.dose[state.mySeat]
     : simulate({ samples: r.samples, depart: state.depart, car, opts, weather: state.weather, detail: false }).dose[state.mySeat]));
@@ -834,6 +851,7 @@ async function runPark({ quiet = false } = {}) {
   try {
     const at = await resolvePlace('from');
     if (!at) { showError(t('err.places')); return; }
+    autoWheelSide();
     const start = new Date(`${dateV}T${timeV}`).getTime();
     const hours = state.parkHours;
     const key = `${at.lat.toFixed(4)},${at.lng.toFixed(4)}|${dateV}|${hours}`;
@@ -847,7 +865,7 @@ async function runPark({ quiet = false } = {}) {
     }
     if (token !== runToken) return;
     const color = colorById(state.colorId);
-    state.park = parkScan({ lat: at.lat, lng: at.lng, start, hours, car: carById(state.carId), opts: { tint: state.tint, roofOpen: state.roofOpen }, weather: state.parkWeather, absorb: color.abs });
+    state.park = parkScan({ lat: at.lat, lng: at.lng, start, hours, car: carById(state.carId), opts: simOpts(), weather: state.parkWeather, absorb: color.abs });
     showPark(!quiet);
     award('park');
     updateHash();
@@ -955,7 +973,7 @@ function renderAll(animate) {
   }
   const car = carById(state.carId);
   const paint = colorById(state.colorId).hex;
-  carView = buildCarView($('carSvg'), car, state.sim.seatKeys.map((k) => t('seat.short.' + k)), [0, 2, 4, 6].map((i) => t('compass')[i]), paint);
+  carView = buildCarView($('carSvg'), car, state.sim.seatKeys.map((k) => t('seat.short.' + k)), [0, 2, 4, 6].map((i) => t('compass')[i]), paint, state.rhd);
   carView.seats.forEach((s, i) => s.g.addEventListener('click', () => selectSeat(i)));
   renderAlts();
   renderVerdict();
@@ -1090,7 +1108,7 @@ function selectSeat(i) {
   store.set('sunseat.seat', String(i));
   document.querySelectorAll('#strips .strip').forEach((b, k) => b.setAttribute('aria-pressed', k === i ? 'true' : 'false'));
   const car = carById(state.carId);
-  state.scan = departureScan({ samples: state.samples, depart: state.depart, car, opts: { tint: state.tint, roofOpen: state.roofOpen }, weather: state.weather, seat: i });
+  state.scan = departureScan({ samples: state.samples, depart: state.depart, car, opts: simOpts(), weather: state.weather, seat: i });
   computeAlts();
   renderAlts();
   renderBest();
@@ -1103,7 +1121,7 @@ function selectSeat(i) {
 // Seçili koltuğa bağlı kartlar: bronzlaşma ve mevsimler.
 function renderMineCards() {
   const car = carById(state.carId);
-  const opts = { tint: state.tint, roofOpen: state.roofOpen };
+  const opts = simOpts();
   renderTan({ points: state.sim.points, car, opts, seatIdx: state.mySeat, seatKey: state.sim.seatKeys[state.mySeat] });
   renderSeason({
     samples: state.samples, depart: state.depart, car, opts,
@@ -1258,12 +1276,12 @@ function countUp(el, to, decimals) {
 
 function renderArm() {
   const car = carById(state.carId);
-  const score = armIndex(state.sim.points, car, { roofOpen: state.roofOpen });
+  const score = armIndex(state.sim.points, car, simOpts());
   countUp($('armScore'), score, 1);
   const lvl = score < 0.5 ? 0 : score < 2 ? 1 : score < 4.5 ? 2 : score < 7.5 ? 3 : 4;
-  $('armLabel').textContent = t('arm.l' + lvl);
+  $('armLabel').textContent = t(lvl === 3 && state.rhd ? 'arm.l3Rhd' : 'arm.l' + lvl);
   if (score >= 7.5) award('tan');
-  $('armFoot').textContent = t(car.roof === 'soft' && state.roofOpen ? 'arm.footRhd' : 'arm.foot');
+  $('armFoot').textContent = t(car.roof === 'soft' && state.roofOpen ? 'arm.footOpen' : state.rhd ? 'arm.footRhd' : 'arm.foot');
 }
 
 // ---------- Aile modu ----------
@@ -1315,7 +1333,7 @@ function renderFamilyResult() {
     if (i === 3 && a.pref === 'any') key = 'family.n.middle';
     notes.push(`<li>${t(key, vars)}</li>`);
   });
-  $('familyResult').innerHTML = familyCarSVG(car, withV, { aria: t('family.title') }) + `<ul class="family-notes">${notes.join('')}</ul>`;
+  $('familyResult').innerHTML = familyCarSVG(car, withV, { aria: t('family.title') }, state.rhd) + `<ul class="family-notes">${notes.join('')}</ul>`;
 }
 
 function renderSweat() {
@@ -1351,6 +1369,7 @@ function updateHash() {
   if (state.colorId !== 'silver') h.set('col', state.colorId);
   if (state.tint) h.set('ti', String(state.tint));
   if (!state.roofOpen) h.set('r', '0');
+  if (state.rhd) h.set('sd', 'r');
   if (park) h.set('h', String(state.parkHours));
   else {
     if (state.mySeat) h.set('s', String(state.mySeat));
@@ -1381,6 +1400,7 @@ function readHash() {
   if (h.get('col')) state.colorId = colorById(h.get('col')).id;
   if (h.get('ti')) state.tint = Math.max(0, Math.min(80, Number(h.get('ti')) || 0));
   if (h.get('r') === '0') state.roofOpen = false;
+  state.rhd = h.get('sd') === 'r';
   if (h.get('s')) state.mySeat = Number(h.get('s')) || 0;
   if (h.get('ri')) state.pendingRouteIdx = Math.max(0, Math.min(2, Number(h.get('ri')) || 0));
   if (h.get('h')) state.parkHours = Math.max(1, Math.min(10, Number(h.get('h')) || 3));
@@ -1469,6 +1489,8 @@ function init() {
   $('tint').value = String(state.tint);
   $('tintOut').textContent = getLang() === 'tr' ? `%${state.tint}` : `${state.tint}%`;
 
+  $('rhd').checked = state.rhd;
+
   renderPresets();
   renderCars();
   renderSwatches();
@@ -1521,6 +1543,11 @@ function init() {
   });
   $('tint').addEventListener('change', updateHash);
   $('roofOpen').addEventListener('change', (e) => { state.roofOpen = e.target.checked; refreshResults(); if (state.sim && state.roofOpen && carById(state.carId).roof === 'soft') award('roofless'); });
+  $('rhd').addEventListener('change', (e) => {
+    state.rhd = e.target.checked;
+    store.set('sunseat.rhd', state.rhd ? '1' : '0');
+    refreshResults();
+  });
   const timeChanged = () => { if (state.mode === 'park' ? state.park : state.sim) run(); };
   $('date').addEventListener('change', timeChanged);
   $('time').addEventListener('change', timeChanged);

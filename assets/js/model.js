@@ -30,6 +30,8 @@ const FAR = {
   thirdLeft: { rr: 0.3 },
   thirdRight: { rl: 0.3 },
 };
+// Sağdan direksiyonlu arabada sürücü ile ön yolcu yer değiştirir; koltuk sırası (sürücü ilk) aynı kalır.
+const MIRROR = { driver: 'passenger', passenger: 'driver' };
 // 7 koltukta ikinci sıra, arka camın ışığını üçüncü sıranın arkasından alır.
 const SEVEN_RW = { rearLeft: 0.3, rearMid: 0.35, rearRight: 0.3 };
 
@@ -57,11 +59,12 @@ export function buildCabin(car, opts) {
     rw:   { n: norm(b.rw), T: topless ? 0 : rearT, max: b.rwMax, k: 1 },
     roof: { n: [0, 0, 1], T: roofT, max: 91, k: 1 },
   };
-  return { windows, seatKeys: seatKeysFor(car.seats), seven: car.seats >= 7 };
+  return { windows, seatKeys: seatKeysFor(car.seats), seven: car.seats >= 7, rhd: !!opts.rhd };
 }
 
 // Bir koltuğa her camdan gelen ışık payı.
-function weight(cabin, s, k, low) {
+function weight(cabin, seat, k, low) {
+  const s = (cabin.rhd && MIRROR[seat]) || seat;
   let near = NEAR[s][k] || 0;
   if (k === 'rw' && cabin.seven && SEVEN_RW[s] !== undefined) near = SEVEN_RW[s];
   return near + (FAR[s][k] || 0) * low;

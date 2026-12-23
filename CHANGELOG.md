@@ -4,6 +4,9 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+### Added
+- **Right-hand drive:** a "Steering wheel on the right" switch moves the driver to the right in the results, the car drawings, the tan map and the driver arm index. It turns on by itself when the trip starts in a country that drives on the left (UK, Cyprus, Japan, Australia…) unless you set it yourself; shared links keep it.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

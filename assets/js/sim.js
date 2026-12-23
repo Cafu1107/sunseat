@@ -73,12 +73,12 @@ export function findTwilight(points) {
   return out;
 }
 
-// Şoförün sol kolu: sol ön camdan giren ışık, UV ile ağırlıklı.
+// Şoförün cam tarafındaki kolu (soldan direksiyonda sol, sağdan direksiyonda sağ): ön yan camdan giren ışık, UV ile ağırlıklı.
 export function armIndex(points, car, opts) {
   let dose = 0;
   for (const p of points) {
     const uv = p.uv == null ? 1 : clamp(p.uv / 5, 0.15, 2);
-    let w = p.win.fl;
+    let w = opts.rhd ? p.win.fr : p.win.fl;
     if (car.roof === 'soft' && opts.roofOpen) w = Math.max(w, p.intensity * 0.9);
     dose += w * uv * p.dtMin;
   }

@@ -123,6 +123,14 @@ export function makeCustom(c = CUSTOM_DEFAULT) {
   };
 }
 
+// Trafiğin soldan aktığı, direksiyonun sağda olduğu ülke ve bölgeler (ISO 3166-1).
+const LEFT_TRAFFIC = new Set((
+  'GB IE MT CY GG JE IM AU NZ JP IN PK BD LK NP BT MV TH MY SG BN ID TL HK MO ' +
+  'ZA NA BW ZW ZM MW MZ TZ KE UG LS SZ MU SC SH JM TT BB BS GD LC VC AG DM KN GY SR AI BM KY TC VG MS FK ' +
+  'FJ PG SB TO WS KI NR TV CK NU TK NF CX CC'
+).split(' '));
+export const drivesOnLeft = (cc) => LEFT_TRAFFIC.has(String(cc || '').toUpperCase());
+
 let customCar = makeCustom();
 export const setCustom = (c) => { customCar = makeCustom(c); return customCar; };
 export const carById = (id) => (id === 'custom' ? customCar : CARS.find((c) => c.id === id) || CARS[0]);

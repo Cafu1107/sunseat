@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { simulate, sunSide, findGlare, findTwilight, seatFamily } from '../assets/js/sim.js';
-import { CARS } from '../assets/js/cars.js';
+import { simulate, sunSide, findGlare, findTwilight, seatFamily, armIndex } from '../assets/js/sim.js';
+import { CARS, drivesOnLeft } from '../assets/js/cars.js';
 
 test('sunSide', () => {
   assert.equal(sunSide(0, -5), 'none');
@@ -30,10 +30,26 @@ test('findGlare: low sun straight ahead for a few minutes', () => {
 });
 
 // Driving due north for an hour in Istanbul on a June evening: the sun is in the west, on the left.
-function northbound(depart) {
+function northbound(depart, opts = {}) {
   const samples = Array.from({ length: 61 }, (_, i) => ({ t: i * 60, lat: 41 + i * 0.01, lng: 29, dist: i * 1100, heading: 0 }));
-  return simulate({ samples, depart, car: CARS[0], opts: {}, weather: null });
+  return simulate({ samples, depart, car: CARS[0], opts, weather: null });
 }
+
+test('right-hand drive: driver and passenger swap, the back row stays', () => {
+  const at = Date.parse('2026-06-21T15:00:00Z');
+  const l = northbound(at), r = northbound(at, { rhd: true });
+  assert.deepEqual(r.seatKeys, l.seatKeys);
+  assert.equal(r.dose[0], l.dose[1]);
+  assert.equal(r.dose[1], l.dose[0]);
+  assert.deepEqual(r.dose.slice(2), l.dose.slice(2));
+  // The sun is on the left: only the left-hand driver's window arm gets it.
+  assert.ok(armIndex(l.points, CARS[0], {}) > armIndex(r.points, CARS[0], { rhd: true }));
+});
+
+test('drivesOnLeft knows the country codes', () => {
+  for (const cc of ['GB', 'cy', 'JP', 'AU', 'ZA']) assert.ok(drivesOnLeft(cc), cc);
+  for (const cc of ['TR', 'de', 'US', '', undefined]) assert.ok(!drivesOnLeft(cc), String(cc));
+});
 
 test('evening drive north: the left side gets the sun', () => {
   const r = northbound(Date.parse('2026-06-21T15:00:00Z'));

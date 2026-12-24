@@ -5,7 +5,7 @@ const SHELL = [
   'assets/css/style.css', 'assets/favicon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
   'assets/js/app.js', 'assets/js/badges.js', 'assets/js/cabin.js', 'assets/js/cars.js', 'assets/js/features.js',
   'assets/js/i18n.js', 'assets/js/model.js', 'assets/js/park.js', 'assets/js/render.js', 'assets/js/route.js',
-  'assets/js/share.js', 'assets/js/sim.js', 'assets/js/sun.js', 'assets/js/tan.js', 'assets/js/weather.js',
+  'assets/js/share.js', 'assets/js/sim.js', 'assets/js/sound.js', 'assets/js/sun.js', 'assets/js/tan.js', 'assets/js/weather.js',
 ];
 const API_HOSTS = ['router.project-osrm.org', 'valhalla1.openstreetmap.de', 'api.open-meteo.com', 'photon.komoot.io'];
 const CDN_HOSTS = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

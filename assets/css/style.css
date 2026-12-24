@@ -625,6 +625,14 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 }
 .play:hover { transform: scale(1.06); }
 .play:active { transform: scale(.94); }
+.sound {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); cursor: pointer;
+  background: transparent; color: var(--muted); display: grid; place-items: center; font-size: 18px;
+  transition: background-color .2s, color .2s, transform .15s;
+}
+.sound[hidden] { display: none; }
+.sound:active { transform: scale(.94); }
+.sound[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 #scrubTime { font: 700 14px var(--font-mono); color: var(--ink); min-width: 52px; text-align: right; }
 
 /* Ekstralar: asimetrik ızgara */

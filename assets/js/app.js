@@ -7,6 +7,7 @@ import { heat, heatInk, refreshHeatBase, silhouetteSVG, buildCarView, drawStrip,
 import { makeShareCard } from './share.js';
 import { parkScan } from './park.js';
 import { unlock } from './badges.js';
+import { createSound } from './sound.js';
 import { renderCabin, moveCabinMarker, renderTan, renderSeason, renderBadges, renderPark, dirName } from './features.js';
 
 const $ = (id) => document.getElementById(id);
@@ -51,6 +52,7 @@ const state = {
 let map, tileLayer, casing, heatLayer, carMarker, carView;
 const markers = { from: null, to: null, stop: null };
 let runToken = 0;
+const sound = createSound({ on: store.get('sunseat.sound') === '1' });
 
 // ---------- Biçimlendirme ----------
 const fmtTime = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
@@ -588,7 +590,7 @@ function renderSwatches() {
 function award(id) {
   if (!unlock(id)) return;
   const [name] = t('badge.' + id);
-  setTimeout(() => toast(t('badges.toast', { name })), 400);
+  setTimeout(() => { toast(t('badges.toast', { name })); sound.badge(); }, 400);
   renderBadges(id);
 }
 
@@ -1296,6 +1298,8 @@ function togglePlay() {
   const step = (now) => {
     const f = Math.min(1, (now - startT) / dur);
     setScrub(startIdx + (pts.length - 1 - startIdx) * f);
+    const p = pts[state.idx];
+    if (!p.parked) sound.tick(p.seats[state.mySeat]);
     if (f < 1 && state.playing) playRaf = requestAnimationFrame(step);
     else stopPlay();
   };
@@ -1306,6 +1310,12 @@ function stopPlay() {
   cancelAnimationFrame(playRaf);
   $('playBtn').innerHTML = '<i class="ph-fill ph-play"></i>';
   $('playBtn').setAttribute('aria-label', t('tl.play'));
+}
+
+function paintSound() {
+  const b = $('soundBtn');
+  b.setAttribute('aria-pressed', String(sound.on));
+  b.innerHTML = `<i class="ph ${sound.on ? 'ph-speaker-high' : 'ph-speaker-slash'}"></i>`;
 }
 
 function renderBest() {
@@ -1797,6 +1807,14 @@ function init() {
 
   $('scrub').addEventListener('input', (e) => { stopPlay(); setScrub(Number(e.target.value)); });
   $('playBtn').addEventListener('click', togglePlay);
+  $('soundBtn').hidden = !sound.supported;
+  $('soundBtn').addEventListener('click', () => {
+    sound.on = !sound.on;
+    store.set('sunseat.sound', sound.on ? '1' : '0');
+    paintSound();
+    sound.tick(0.5); // açıldığını duyur
+  });
+  paintSound();
   $('factNext').addEventListener('click', () => { state.factIdx++; renderFact(); });
   $('shareBtn').addEventListener('click', shareCard);
   $('copyLink').addEventListener('click', copyLink);

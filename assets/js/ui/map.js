@@ -1,11 +1,12 @@
 // Harita: işaretler, haritadan yer seçme, rota çizimi.
-import { run, selectRoute, setScrub, stopPlay } from '../app.js';
+import { run, selectRoute } from '../app.js';
 import { colorById } from '../cars.js';
 import { t, getLang } from '../i18n.js';
 import { heat } from '../render.js';
 import { atTime, reversePlace } from '../route.js';
 import { $, store, reduceMotion, state, seatName, toast, isDark } from './core.js';
 import { showStop, autoWheelSide } from './form.js';
+import { setScrub, stopPlay } from './results.js';
 
 export let map, tileLayer, casing, heatLayer, carMarker;
 export const markers = { from: null, to: null, stop: null };

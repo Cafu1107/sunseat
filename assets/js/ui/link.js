@@ -1,10 +1,10 @@
 // Paylaşım: her ayarı taşıyan bağlantı ve resim kartı.
-import { seatStats } from '../app.js';
 import { carById, colorById, setCustom } from '../cars.js';
 import { t } from '../i18n.js';
 import { makeShareCard } from '../share.js';
 import { $, SITE, state, fmtTime, fmtDate, toast } from './core.js';
 import { setStop } from './form.js';
+import { seatStats } from './results.js';
 
 // ---------- Paylaşım ----------
 export function updateHash() {

@@ -14,7 +14,9 @@ test('every file the service worker caches exists', () => {
 });
 
 test('every script is in the offline shell', () => {
-  for (const f of readdirSync(new URL('assets/js/', root))) {
+  const files = readdirSync(new URL('assets/js/', root), { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.js'));
+  assert.ok(files.length > 10);
+  for (const f of files) {
     assert.ok(shell.includes(`assets/js/${f}`), `assets/js/${f} is missing from SHELL in sw.js`);
   }
 });

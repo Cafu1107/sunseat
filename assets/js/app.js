@@ -1,207 +1,32 @@
-import { t, setLang, getLang, applyI18n, locale } from './i18n.js';
-import { CARS, carById, COLORS, colorById, BODY_KEYS, setCustom, CUSTOM_DEFAULT, drivesOnLeft } from './cars.js';
-import { fetchRoutes, sampleRoute, addBreak, atTime, searchPlaces, reversePlace, haversine } from './route.js';
-import { fetchWeather } from './weather.js';
-import { simulate, findGlare, findTwilight, armIndex, sweatLiters, departureScan, seatFamily, sunSide, compareTrips } from './sim.js';
-import { heat, heatInk, refreshHeatBase, silhouetteSVG, buildCarView, drawStrip, familyCarSVG, escapeHtml, skyAt } from './render.js';
-import { makeShareCard } from './share.js';
-import { parkScan } from './park.js';
-import { unlock } from './badges.js';
-import { createSound } from './sound.js';
+import { CARS, carById, COLORS, colorById, BODY_KEYS, setCustom, drivesOnLeft } from './cars.js';
 import { renderCabin, moveCabinMarker, renderTan, renderSeason, renderBadges, renderPark, dirName } from './features.js';
+import { t, setLang, getLang, applyI18n } from './i18n.js';
+import { parkScan } from './park.js';
+import { heat, heatInk, refreshHeatBase, silhouetteSVG, buildCarView, drawStrip, familyCarSVG, escapeHtml, skyAt } from './render.js';
+import { fetchRoutes, sampleRoute, addBreak, searchPlaces, haversine } from './route.js';
+import { makeShareCard } from './share.js';
+import { simulate, findGlare, findTwilight, armIndex, sweatLiters, departureScan, seatFamily, sunSide, compareTrips } from './sim.js';
+import { fetchWeather } from './weather.js';
+import {
+  $, store, reduceMotion, SITE, state, sound, fmtTime, fmtDate, fmtDur, breakText, fmtKm, pad, seatName, simOpts,
+  compass, toast, isDark, award, showError, hideError, inputValue,
+} from './ui/core.js';
+import {
+  map, casing, heatLayer, carMarker, markers, setTiles, initMap, placeText, placeMarkers, setPoint, recentPlaces,
+  picking, startPick, finishPick, locateMe, altLayer, highlightAlt, drawRouteOnMap, paintRoute, paintMarker,
+  setParkMarker, clearParkMarker,
+} from './ui/map.js';
 
-const $ = (id) => document.getElementById(id);
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* gizli sekme */ } },
-};
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SITE = 'cankaragoz11.github.io/sunseat';
-
-function loadCustom() {
-  try { return { ...CUSTOM_DEFAULT, ...JSON.parse(store.get('sunseat.custom') || '{}') }; } catch (e) { return { ...CUSTOM_DEFAULT }; }
-}
-
-const state = {
-  mode: 'trip',
-  from: null,
-  to: null,
-  stop: null, stopMin: 30, stopPark: null,
-  custom: setCustom(loadCustom()) && loadCustom(),
-  carId: carById(store.get('sunseat.car') || 'egea').id,
-  colorId: colorById(store.get('sunseat.color') || 'silver').id,
-  tint: 0,
-  roofOpen: true,
-  shades: false,
-  rhd: store.get('sunseat.rhd') === '1',
-  parkHours: 3,
-  park: null,
-  rawRoutes: [], routes: [], routeIdx: 0, altDoses: null, breakMin: 0,
-  route: null, routeKey: '', samples: null,
-  weather: null, weatherKey: '',
-  depart: null,
-  sim: null, scan: null,
-  mySeat: Number(store.get('sunseat.seat')) || 0,
-  idx: 0,
-  family: null,
-  ret: { on: false, value: '', touched: false, key: '', wxKey: '' },
-  factIdx: Math.floor(Math.random() * 7),
-  playing: false,
-};
-
-let map, tileLayer, casing, heatLayer, carMarker, carView;
-const markers = { from: null, to: null, stop: null };
-let runToken = 0;
-const sound = createSound({ on: store.get('sunseat.sound') === '1' });
-
-// ---------- Biçimlendirme ----------
-const fmtTime = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
-const fmtDate = (ms) => new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'long', weekday: 'short' });
-function fmtDur(sec) {
-  const m = Math.round(sec / 60);
-  const h = Math.floor(m / 60), mm = m % 60;
-  return h ? `${h} ${t('dur.h')} ${mm} ${t('dur.m')}` : `${mm} ${t('dur.m')}`;
-}
-const breakText = (m) => (m < 60 ? `${m} ${t('dur.m')}` : m % 60 ? fmtDur(m * 60) : `${m / 60} ${t('dur.h')}`);
-const fmtKm = (m) => (m >= 100000 ? Math.round(m / 1000) : (m / 1000).toFixed(1)) + ' km';
-const pad = (n) => String(n).padStart(2, '0');
-const seatName = (i, mid = false) => {
-  const s = t('seat.' + state.sim.seatKeys[i]);
-  return mid ? s.toLocaleLowerCase(locale()) : s;
-};
-const simOpts = () => ({ tint: state.tint, roofOpen: state.roofOpen, rhd: state.rhd, shades: state.shades });
-const compass = (deg) => t('compass')[Math.round(deg / 45) % 8];
-
-// ---------- Toast ----------
-let toastTimer;
-function toast(msg) {
-  const el = $('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
-}
-
-// ---------- Tema ----------
-function isDark() {
-  const th = document.documentElement.dataset.theme;
-  return th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-}
 function applyTheme() {
   $('themeToggle').classList.toggle('is-dark', isDark());
   refreshHeatBase();
   if (map) setTiles();
   if (state.sim) { drawStrips(); paintRoute(); setScrub(state.idx); renderFamilyResult(); }
 }
-// OSM karoları. Koyu mod, karo katmanına CSS filtresiyle yapılır (rota katmanı etkilenmez).
-function setTiles() {
-  $('map').classList.toggle('map-dark', isDark());
-  if (tileLayer) return;
-  tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
-}
-
-// ---------- Harita ----------
-function initMap() {
-  map = L.map('map', { zoomControl: true, scrollWheelZoom: false, worldCopyJump: true }).setView([40.2, 31.5], 6);
-  setTiles();
-  map.on('focus', () => map.scrollWheelZoom.enable());
-  map.on('blur', () => map.scrollWheelZoom.disable());
-  map.on('click', onMapClick);
-}
-
-// Üç nokta: çıkış, varış ve isteğe bağlı mola.
-const POINTS = {
-  from: { mark: 'A', cls: 'a', title: 'pick.titleFrom', set: 'pick.setFrom' },
-  to: { mark: 'B', cls: 'b', title: 'pick.titleTo', set: 'pick.setTo' },
-  stop: { mark: '<i class="ph-fill ph-coffee"></i>', cls: 'm', title: 'pick.titleStop', set: 'pick.setStop' },
-};
-const pinHtml = (which) => `<span class="mk-pin mk-${POINTS[which].cls}">${POINTS[which].mark}</span>`;
-const pinIcon = (which) => L.divIcon({ className: '', html: pinHtml(which), iconSize: [30, 30], iconAnchor: [3, 30] });
-
-const placeText = (p) => (p.detail ? `${p.name}, ${p.detail.split(',')[0]}` : p.name);
-
-// focus: bu noktaya yakınlaş (rota yokken). zoom: yakınlaşma seviyesi.
-function placeMarkers(focus, zoom = 15) {
-  const upd = (which) => {
-    const p = state[which], marker = markers[which];
-    if (!p) { if (marker) map.removeLayer(marker); return null; }
-    if (marker) { marker.setLatLng([p.lat, p.lng]); return marker; }
-    const m = L.marker([p.lat, p.lng], { icon: pinIcon(which), draggable: true, keyboard: false, zIndexOffset: 500 }).addTo(map);
-    m.on('dragend', () => {
-      const ll = m.getLatLng();
-      setPoint(which, { lat: ll.lat, lng: ll.lng }, { fly: false });
-    });
-    return m;
-  };
-  markers.from = upd('from');
-  if (state.mode !== 'park') { markers.to = upd('to'); markers.stop = upd('stop'); }
-  if (state.sim) return;
-  if (state.from && state.to && !focus) {
-    map.fitBounds([[state.from.lat, state.from.lng], [state.to.lat, state.to.lng]], { padding: [60, 60], maxZoom: 13 });
-  } else if (focus && state[focus]) {
-    const p = state[focus];
-    map.flyTo([p.lat, p.lng], zoom, { duration: reduceMotion() ? 0 : 0.8 });
-  }
-}
-
-// Bir noktayı A ya da B yapar. İsim yoksa adresini sonradan bulur.
-let dragTipShown = false;
-async function setPoint(which, place, { fly = true, zoom = 15, remember = true, rerun = true } = {}) {
-  const p = { name: place.name || `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`, detail: place.detail || '', cc: place.cc || '', lat: place.lat, lng: place.lng };
-  state[which] = p;
-  $(which).value = placeText(p);
-  placeMarkers(fly ? which : null, zoom);
-  if (!dragTipShown && !state.sim) {
-    dragTipShown = true;
-    setTimeout(() => toast(t('pick.dragTip')), 900);
-  }
-  if (!place.name) {
-    const r = await reversePlace(p.lat, p.lng, getLang());
-    if (state[which] !== p) return;
-    p.name = r.name; p.detail = r.detail; p.cc = r.cc || '';
-    $(which).value = placeText(p);
-  }
-  if (which === 'from') autoWheelSide();
-  if (remember) rememberPlace(p);
-  if (rerun && (state.mode === 'park' ? state.park : state.sim && state.from && state.to)) run();
-}
-
-// Son kullanılan yerler (sadece bu tarayıcıda).
-function recentPlaces() {
-  try { return JSON.parse(store.get('sunseat.recent') || '[]').slice(0, 5); } catch (e) { return []; }
-}
-function rememberPlace(p) {
-  if (!p.name || /^-?\d+\.\d+, -?\d+\.\d+$/.test(p.name)) return;
-  const list = recentPlaces().filter((x) => Math.abs(x.lat - p.lat) > 1e-4 || Math.abs(x.lng - p.lng) > 1e-4);
-  list.unshift({ name: p.name, detail: p.detail || '', cc: p.cc || '', lat: p.lat, lng: p.lng });
-  store.set('sunseat.recent', JSON.stringify(list.slice(0, 5)));
-}
-
-// Haritaya dokununca: "Buradan çık / Buraya git".
-function onMapClick(e) {
-  if (picking) return;
-  const { lat, lng } = e.latlng;
-  const div = document.createElement('div');
-  div.className = 'pick-pop';
-  // Mola, ancak iki uç belliyse anlamlı.
-  const choices = state.mode !== 'park' && state.from && state.to ? ['from', 'stop', 'to'] : ['from', 'to'];
-  div.innerHTML = `<small>${lat.toFixed(5)}, ${lng.toFixed(5)}</small>`
-    + choices.map((w) => `<button type="button" data-w="${w}">${pinHtml(w)}${t(POINTS[w].set)}</button>`).join('');
-  const pop = L.popup({ closeButton: false, className: 'sun-pop', offset: [0, -2], autoPanPadding: [20, 20] })
-    .setLatLng(e.latlng).setContent(div).openOn(map);
-  div.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    map.closePopup(pop);
-    if (b.dataset.w === 'stop') showStop(true);
-    setPoint(b.dataset.w, { lat, lng }, { fly: false });
-  }));
-}
 
 // ---------- Mola ----------
 const STOP_MINUTES = [15, 30, 45, 60, 90, 120];
-function showStop(on) {
+export function showStop(on) {
   $('stopField').hidden = !on;
   $('stopAdd').hidden = on;
 }
@@ -223,152 +48,6 @@ function removeStop() {
 function renderStopMinutes() {
   $('stopMin').innerHTML = STOP_MINUTES.map((m) => `<option value="${m}">${breakText(m)}</option>`).join('');
   $('stopMin').value = String(state.stopMin);
-}
-
-// ---------- Haritadan tam nokta seçme ----------
-let picking = null, pickTimer, pickSeq = 0, pickResolved = null;
-function startPick(which) {
-  if (picking) finishPick(false);
-  stopPlay();
-  picking = which;
-  map.closePopup();
-  const own = state[which], other = state[which === 'from' ? 'to' : 'from'];
-  if (own) map.setView([own.lat, own.lng], Math.max(map.getZoom(), 16));
-  else if (which === 'stop' && state.sim) map.setView(atTime(state.route, state.route.duration / 2).pos, Math.max(map.getZoom(), 11));
-  else if (other && !state.sim) map.setView([other.lat, other.lng], Math.max(map.getZoom(), 12));
-  else if (map.getZoom() < 11) map.setZoom(11);
-  const marker = markers[which];
-  if (marker) marker.setOpacity(0);
-
-  const pin = $('pickerPin');
-  pin.classList.toggle('is-b', which === 'to');
-  pin.classList.toggle('is-m', which === 'stop');
-  pin.querySelector('b').innerHTML = POINTS[which].mark;
-  $('pickerTitle').textContent = t(POINTS[which].title);
-  $('picker').hidden = false;
-  document.querySelector('.map-wrap').classList.add('is-picking');
-  document.querySelectorAll(`[data-pick="${which}"]`).forEach((b) => b.classList.add('active'));
-  setTimeout(() => map.invalidateSize(), 50);
-  map.on('movestart', onPickMoveStart);
-  map.on('moveend', onPickMoveEnd);
-  onPickMoveEnd();
-  const wrap = document.querySelector('.map-wrap');
-  const r = wrap.getBoundingClientRect();
-  if (r.top < 60 || r.bottom > window.innerHeight) wrap.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
-  $('pickerOk').focus({ preventScroll: true });
-}
-function onPickMoveStart() { $('picker').classList.add('lifting'); }
-function onPickMoveEnd() {
-  $('picker').classList.remove('lifting');
-  const c = map.getCenter();
-  $('pickerCoord').textContent = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
-  $('pickerAddr').textContent = t('pick.looking');
-  pickResolved = null;
-  clearTimeout(pickTimer);
-  const seq = ++pickSeq;
-  pickTimer = setTimeout(async () => {
-    const r = await reversePlace(c.lat, c.lng, getLang());
-    if (seq !== pickSeq) return;
-    pickResolved = { ...r, lat: c.lat, lng: c.lng };
-    $('pickerAddr').textContent = placeText(r);
-  }, 350);
-}
-function finishPick(ok) {
-  if (!picking) return;
-  const which = picking;
-  picking = null;
-  clearTimeout(pickTimer);
-  map.off('movestart', onPickMoveStart);
-  map.off('moveend', onPickMoveEnd);
-  $('picker').hidden = true;
-  document.querySelector('.map-wrap').classList.remove('is-picking');
-  document.querySelectorAll('[data-pick]').forEach((b) => b.classList.remove('active'));
-  setTimeout(() => map.invalidateSize(), 50);
-  const marker = markers[which];
-  if (marker) marker.setOpacity(1);
-  if (!ok) return;
-  const c = map.getCenter();
-  const same = pickResolved && Math.abs(pickResolved.lat - c.lat) < 1e-7 && Math.abs(pickResolved.lng - c.lng) < 1e-7;
-  setPoint(which, same ? pickResolved : { lat: c.lat, lng: c.lng }, { fly: false });
-}
-
-// ---------- Konumum ----------
-function locateMe(which, btn) {
-  if (!navigator.geolocation) { toast(t('gps.unsupported')); return; }
-  if (btn) btn.classList.add('busy');
-  navigator.geolocation.getCurrentPosition((pos) => {
-    if (btn) btn.classList.remove('busy');
-    const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-    setPoint(which, { lat, lng }, { zoom: 16 });
-    toast(t('gps.ok', { acc: Math.round(accuracy) }));
-  }, (err) => {
-    if (btn) btn.classList.remove('busy');
-    toast(t(err.code === 1 ? 'gps.denied' : 'gps.fail'));
-  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
-}
-
-function carIcon() {
-  return L.divIcon({
-    className: '',
-    iconSize: [64, 64], iconAnchor: [32, 32],
-    html: `<div class="car-marker"><div class="cm-sun"><i></i></div><div class="cm-car">
-      <svg viewBox="0 0 24 38"><rect x="2" y="1" width="20" height="36" rx="7" fill="#15181b" stroke="#fff" stroke-width="2"/>
-      <rect x="5" y="8" width="14" height="6" rx="2" fill="#f5b800"/><rect x="5" y="27" width="14" height="4" rx="1.5" fill="#9aa3ab"/></svg></div></div>`,
-  });
-}
-
-// Seçili olmayan güzergahlar: ince, kesik çizgi. Tıklayınca o güzergaha geçilir.
-let altLayer;
-function drawAltLines() {
-  if (altLayer) map.removeLayer(altLayer);
-  altLayer = L.layerGroup();
-  state.routes.forEach((r, i) => {
-    if (i === state.routeIdx) return;
-    const line = L.polyline(r.route.coords, { color: isDark() ? '#9aa3ab' : '#5f6870', weight: 5, opacity: 0.55, dashArray: '2 9', lineCap: 'round' });
-    line.on('click', () => selectRoute(i));
-    line.on('mouseover', () => line.setStyle({ opacity: 0.95 }));
-    line.on('mouseout', () => line.setStyle({ opacity: 0.55 }));
-    line.altIndex = i;
-    altLayer.addLayer(line);
-  });
-  altLayer.addTo(map);
-}
-function highlightAlt(i, on) {
-  if (!altLayer) return;
-  altLayer.eachLayer((l) => { if (l.altIndex === i) l.setStyle({ opacity: on ? 0.95 : 0.55, weight: on ? 7 : 5 }); });
-}
-
-function drawRouteOnMap(fit) {
-  drawAltLines();
-  if (casing) map.removeLayer(casing);
-  casing = L.polyline(state.route.coords, { color: isDark() ? '#000' : '#2b3035', weight: 11, opacity: 0.85, interactive: false }).addTo(map);
-  paintRoute();
-  if (!carMarker) carMarker = L.marker(state.route.coords[0], { icon: carIcon(), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
-  Object.values(markers).forEach((m) => m && m.setZIndexOffset(500));
-  if (fit) {
-    const b = casing.getBounds();
-    if (altLayer) altLayer.eachLayer((l) => b.extend(l.getBounds()));
-    map.fitBounds(b, { padding: [40, 40] });
-  }
-}
-
-function paintRoute() {
-  if (!state.sim || !casing) return;
-  casing.setStyle({ color: isDark() ? '#000' : '#2b3035' });
-  if (heatLayer) map.removeLayer(heatLayer);
-  heatLayer = L.layerGroup();
-  const pts = state.sim.points;
-  for (let i = 0; i < pts.length - 1; i++) {
-    if (pts[i].parked) continue;
-    const seg = L.polyline([[pts[i].lat, pts[i].lng], [pts[i + 1].lat, pts[i + 1].lng]], {
-      color: heat(pts[i].seats[state.mySeat] || 0), weight: 6, opacity: 1, lineCap: 'round',
-    });
-    seg.on('mouseover click', () => { stopPlay(); setScrub(i); });
-    heatLayer.addLayer(seg);
-  }
-  heatLayer.addTo(map);
-  $('legendSeat').textContent = seatName(state.mySeat);
-  $('mapLegend').hidden = false;
 }
 
 // ---------- Form: hazır rotalar, arabalar ----------
@@ -503,7 +182,7 @@ function setWheelSide(rhd) {
   state.rhd = rhd;
   $('rhd').checked = rhd;
 }
-function autoWheelSide() {
+export function autoWheelSide() {
   if (store.get('sunseat.rhd') != null || !state.from || !state.from.cc) return;
   const rhd = drivesOnLeft(state.from.cc);
   if (rhd === state.rhd) return;
@@ -584,14 +263,6 @@ function renderSwatches() {
     box.appendChild(b);
   });
   $('colorOut').textContent = colorById(state.colorId).name[getLang()];
-}
-
-// ---------- Rozetler ----------
-function award(id) {
-  if (!unlock(id)) return;
-  const [name] = t('badge.' + id);
-  setTimeout(() => { toast(t('badges.toast', { name })); sound.badge(); }, 400);
-  renderBadges(id);
 }
 
 // ---------- Otomatik tamamlama ----------
@@ -721,10 +392,6 @@ async function resolvePlace(which) {
   return state[which];
 }
 
-// ---------- Hesap ----------
-function showError(msg) { const el = $('formError'); el.textContent = msg; el.hidden = false; }
-function hideError() { $('formError').hidden = true; }
-
 function setLoading(on, key) {
   $('mapLoading').hidden = !on;
   if (key) $('loadingText').textContent = t(key);
@@ -764,11 +431,11 @@ async function ensureWeather(depart) {
   state.weatherKey = key;
 }
 
-async function run() {
+export async function run() {
   if (state.mode === 'park') return runPark();
   hideError();
   stopPlay();
-  const token = ++runToken;
+  const token = ++state.runToken;
   const dateV = $('date').value, timeV = $('time').value;
   if (!dateV || !timeV) { showError(t('err.date')); return; }
 
@@ -787,7 +454,7 @@ async function run() {
     const newRoute = key !== state.routeKey;
     if (newRoute) {
       const routes = await fetchRoutes(from, to, { via: stop });
-      if (token !== runToken) return;
+      if (token !== state.runToken) return;
       state.rawRoutes = routes;
       state.routeIdx = Math.min(state.pendingRouteIdx || 0, routes.length - 1);
       state.pendingRouteIdx = 0;
@@ -809,7 +476,7 @@ async function run() {
     const depart = new Date(`${dateV}T${timeV}`).getTime();
     $('loadingText').textContent = t('map.loadingWx');
     await ensureWeather(depart);
-    if (token !== runToken) return;
+    if (token !== state.runToken) return;
     $('loadingText').textContent = t('map.loadingSun');
     state.depart = depart;
     compute();
@@ -822,13 +489,13 @@ async function run() {
       document.querySelector('.map-wrap').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
     }
   } catch (e) {
-    if (token !== runToken) return;
+    if (token !== state.runToken) return;
     if (e.code === 'notFound') showError(t('err.notFound', { q: e.q }));
     else if (e.code === 'busy') showError(t('err.busy'));
     else if (e.code === 'noroute' || e.code === 'route') showError(t('err.noroute'));
     else { console.error(e); showError(t('err.net')); }
   } finally {
-    if (token === runToken) setLoading(false);
+    if (token === state.runToken) setLoading(false);
   }
 }
 
@@ -863,7 +530,7 @@ function computeAlts() {
     : simulate({ samples: r.samples, depart: state.depart, car, opts, weather: state.weather, detail: false }).dose[state.mySeat]));
 }
 
-function selectRoute(i) {
+export function selectRoute(i) {
   if (i === state.routeIdx || !state.routes[i]) return;
   stopPlay();
   state.routeIdx = i;
@@ -914,13 +581,10 @@ function checkTripBadges() {
   const out = (p) => p.lat < 35.8 || p.lat > 42.2 || p.lng < 25.6 || p.lng > 44.9;
   if (out(state.from) || out(state.to)) award('world');
 }
-
-// ---------- Park modu ----------
-let parkMarker;
 async function runPark({ quiet = false } = {}) {
   hideError();
   stopPlay();
-  const token = ++runToken;
+  const token = ++state.runToken;
   const dateV = $('date').value, timeV = $('time').value;
   if (!dateV || !timeV) { showError(t('err.date')); return; }
   if (!quiet) { crank(); setLoading(true, 'park.loading'); }
@@ -939,18 +603,18 @@ async function runPark({ quiet = false } = {}) {
       finally { clearTimeout(timer); }
       state.parkWxKey = key;
     }
-    if (token !== runToken) return;
+    if (token !== state.runToken) return;
     const color = colorById(state.colorId);
     state.park = parkScan({ lat: at.lat, lng: at.lng, start, hours, car: carById(state.carId), opts: simOpts(), weather: state.parkWeather, absorb: color.abs });
     showPark(!quiet);
     award('park');
     updateHash();
   } catch (e) {
-    if (token !== runToken) return;
+    if (token !== state.runToken) return;
     if (e.code === 'notFound') showError(t('err.notFound', { q: e.q }));
     else { console.error(e); showError(t('err.net')); }
   } finally {
-    if (token === runToken && !quiet) setLoading(false);
+    if (token === state.runToken && !quiet) setLoading(false);
   }
 }
 
@@ -966,25 +630,6 @@ function showPark(animate) {
   const at = state.from;
   renderPark({ res: state.park, hours: state.parkHours, onPreview: (h) => setParkMarker(at, h) });
   if (animate) map.flyTo([at.lat, at.lng], Math.max(map.getZoom(), 17), { duration: reduceMotion() ? 0 : 0.8 });
-}
-
-// Araba işaretini seçili renge boya; açık renklerde koyu kenar.
-function paintMarker(el) {
-  const c = colorById(state.colorId);
-  const r = el.querySelector('.cm-car rect');
-  r.setAttribute('fill', c.hex);
-  r.setAttribute('stroke', c.abs < 0.5 ? '#15181b' : '#fff');
-}
-
-function setParkMarker(at, heading) {
-  if (!parkMarker) {
-    parkMarker = L.marker([at.lat, at.lng], { icon: carIcon(), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
-  } else parkMarker.setLatLng([at.lat, at.lng]);
-  const el = parkMarker.getElement();
-  if (!el) return;
-  el.querySelector('.cm-car').style.transform = `rotate(${heading}deg)`;
-  paintMarker(el);
-  el.querySelector('.cm-sun').style.display = 'none';
 }
 
 // ---------- Mod ----------
@@ -1003,7 +648,7 @@ function setMode(m) {
     if (!l) return;
     if (park) map.removeLayer(l); else l.addTo(map);
   });
-  if (parkMarker && !park) { map.removeLayer(parkMarker); parkMarker = null; }
+  if (!park) clearParkMarker();
   $('mapLegend').hidden = park || !state.sim;
   $('results').hidden = park || !state.sim;
   $('parkResults').hidden = !park || !state.park;
@@ -1037,6 +682,7 @@ function recompute() {
 }
 
 // ---------- Sonuçlar ----------
+let carView;
 function renderAll(animate) {
   $('empty').hidden = true;
   const res = $('results');
@@ -1239,7 +885,7 @@ function renderMineCards() {
   });
 }
 
-function setScrub(i) {
+export function setScrub(i) {
   if (!state.sim) return;
   const pts = state.sim.points;
   i = Math.max(0, Math.min(pts.length - 1, i | 0));
@@ -1305,7 +951,7 @@ function togglePlay() {
   };
   playRaf = requestAnimationFrame(step);
 }
-function stopPlay() {
+export function stopPlay() {
   state.playing = false;
   cancelAnimationFrame(playRaf);
   $('playBtn').innerHTML = '<i class="ph-fill ph-play"></i>';
@@ -1379,12 +1025,6 @@ function renderGlare() {
     ? items.slice(0, 5).map((x) => x.html).join('')
     : `<li class="ok none"><i class="ph ph-eye"></i><b>${escapeHtml(t('glare.none'))}</b><span></span></li>`;
 }
-
-// ---------- Dönüş yolculuğu ----------
-const inputValue = (ms) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 // Varsayılan dönüş: aynı gün 18:00; yetişmiyorsa ertesi gün, gidişle aynı saatte.
 function defaultReturn() {
   const arrive = state.depart + state.route.duration * 1000;

@@ -4,6 +4,8 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 ### Added
 - **Stops:** "Add a stop" puts a break of 15 minutes to 2 hours on the route, by search, by tapping the map or by dragging the cup pin. Everything after the stop shifts, seats collect no sun while the car is empty, and the cabin chart shows the parked car heating up. A card says which way to point the nose and whether swapping seats after the break is worth it. Stops are kept in shared links and saved routes.
 - **Optional sounds:** the speaker next to the time slider turns on a tick during playback (higher = more sun on your seat) and a chime for new badges. Off by default.
@@ -61,7 +63,8 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 - Top-down car with the sun orbiting it, per-seat timelines, map coloured by your seat's sun.
 - Best departure time (±3 h), glare warnings, driver arm index, family mode, Şahin sweat index, share card, TR/EN, light/dark.
 
-[Unreleased]: https://github.com/cankaragoz11/sunseat/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/cankaragoz11/sunseat/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/cankaragoz11/sunseat/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/cankaragoz11/sunseat/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/cankaragoz11/sunseat/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/cankaragoz11/sunseat/compare/v1.0.0...v1.1.0

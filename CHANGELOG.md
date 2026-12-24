@@ -4,6 +4,18 @@ All notable changes to Sunseat. Format: [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
+### Added
+- **Stops:** "Add a stop" puts a break of 15 minutes to 2 hours on the route, by search, by tapping the map or by dragging the cup pin. Everything after the stop shifts, seats collect no sun while the car is empty, and the cabin chart shows the parked car heating up. A card says which way to point the nose and whether swapping seats after the break is worth it. Stops are kept in shared links and saved routes.
+- **Optional sounds:** the speaker next to the time slider turns on a tick during playback (higher = more sun on your seat) and a chime for new badges. Off by default.
+- A 16th hidden badge.
+
+### Fixed
+- The TR / EN button was squashed since 1.2.0.
+- Numbers on the coloured cells and seats are now readable on every colour, in light and dark mode.
+
+### Changed
+- The 1,900-line `app.js` is split by topic into `assets/js/ui/`.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

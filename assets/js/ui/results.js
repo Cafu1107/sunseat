@@ -138,7 +138,7 @@ function renderStop() {
   let park;
   if (!daylight || worst.score < 1) park = escapeHtml(t('stop.noSun'));
   else if (pct < 15) park = escapeHtml(t('stop.same'));
-  else park = t('stop.park', { dir: escapeHtml(dirName(best.heading)), pct });
+  else park = t(pct >= 99 ? 'stop.parkNone' : 'stop.park', { dir: escapeHtml(dirName(best.heading)), pct });
   $('stopPark').innerHTML = park;
 
   const [before, after] = state.sim.legs;

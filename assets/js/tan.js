@@ -16,7 +16,7 @@ export function tanMap(points, car, opts, seatIndex) {
   const dose = Object.fromEntries(PARTS.map((p) => [p, 0]));
   let uvMax = 0;
   for (const p of points) {
-    if (p.sunAlt <= 0) continue;
+    if (p.sunAlt <= 0 || p.parked) continue;
     const uv = p.uv != null ? p.uv : uvEstimate(p.sunAlt) * (1 - 0.6 * (p.cloud || 0));
     uvMax = Math.max(uvMax, uv);
     const u = clamp(uv / 6, 0.1, 2) * p.dtMin;

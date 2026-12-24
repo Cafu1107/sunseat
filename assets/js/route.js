@@ -26,14 +26,16 @@ function withTimeout(signal, ms) {
 
 // En fazla 3 güzergah döner (ilki önerilen). OSRM'in demo sunucusu meşgulse, hata verirse ya da
 // 10 sn'de cevap vermezse FOSSGIS'in Valhalla sunucusu denenir. "Rota yok" cevabı kesin sayılır.
-export async function fetchRoutes(from, to, signal) {
+// via: yoldaki mola yeri. Mola varken tek güzergah gelir (servisler ara noktayla alternatif vermiyor).
+export async function fetchRoutes(from, to, { via = null, signal } = {}) {
+  const points = via ? [from, via, to] : [from, to];
   try {
-    return await fetchOsrm(from, to, withTimeout(signal, OSRM_TIMEOUT));
+    return await fetchOsrm(points, withTimeout(signal, OSRM_TIMEOUT));
   } catch (e) {
     if (signal && signal.aborted) throw e;
     if (e.code === 'noroute') throw e;
     try {
-      return await fetchValhalla(from, to, signal);
+      return await fetchValhalla(points, signal);
     } catch (e2) {
       if (signal && signal.aborted) throw e2;
       throw e.code ? e : Object.assign(new Error('route'), { code: 'route' });
@@ -41,9 +43,9 @@ export async function fetchRoutes(from, to, signal) {
   }
 }
 
-async function fetchOsrm(from, to, signal) {
-  const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}` +
-    '?overview=full&geometries=geojson&annotations=duration,distance&steps=false&alternatives=2';
+async function fetchOsrm(points, signal) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${points.map((p) => `${p.lng},${p.lat}`).join(';')}` +
+    `?overview=full&geometries=geojson&annotations=duration,distance&steps=false${points.length > 2 ? '' : '&alternatives=2'}`;
   const res = await fetch(url, { signal });
   if (res.status === 429) throw Object.assign(new Error('busy'), { code: 'busy' });
   if (!res.ok) throw Object.assign(new Error('route'), { code: 'route' });
@@ -51,16 +53,32 @@ async function fetchOsrm(from, to, signal) {
   if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw Object.assign(new Error('noroute'), { code: 'noroute' });
   return j.routes.slice(0, 3).map((r) => {
     const coords = r.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
-    const ann = r.legs && r.legs[0] && r.legs[0].annotation;
-    return prepare(coords, ann && ann.duration, ann && ann.distance, r.duration);
+    const legs = r.legs || [];
+    const all = (k) => legs.flatMap((l) => (l.annotation && l.annotation[k]) || []);
+    const durs = all('duration');
+    const route = prepare(coords, durs, all('distance'), r.duration);
+    if (points.length > 2) {
+      route.stopIdx = durs.length === coords.length - 1 ? legs[0].annotation.duration.length : nearestIndex(coords, points[1]);
+    }
+    return route;
   });
 }
 
-async function fetchValhalla(from, to, signal) {
+function nearestIndex(coords, p) {
+  let best = 0, bd = Infinity;
+  coords.forEach((c, i) => {
+    const d = haversine(c, [p.lat, p.lng]);
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+
+async function fetchValhalla(points, signal) {
   const body = {
-    locations: [{ lat: from.lat, lon: from.lng }, { lat: to.lat, lon: to.lng }],
-    costing: 'auto', alternates: 2, units: 'kilometers', language: 'en-US',
+    locations: points.map((p) => ({ lat: p.lat, lon: p.lng })),
+    costing: 'auto', units: 'kilometers', language: 'en-US',
   };
+  if (points.length === 2) body.alternates = 2;
   const url = 'https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body));
   const res = await fetch(url, { signal });
   if (res.status === 429) throw Object.assign(new Error('busy'), { code: 'busy' });
@@ -95,7 +113,7 @@ export function decodePolyline(str, precision = 6) {
 
 // Valhalla her manevra için süre verir; süreyi manevranın parçalarına uzunluğa göre dağıtıyoruz.
 export function valhallaRoute(trip) {
-  const coords = [], durs = [];
+  const coords = [], durs = [], ends = [];
   for (const leg of trip.legs) {
     const shape = decodePolyline(leg.shape);
     const legDurs = new Array(Math.max(0, shape.length - 1)).fill(0);
@@ -107,8 +125,11 @@ export function valhallaRoute(trip) {
     }
     coords.push(...(coords.length ? shape.slice(1) : shape));
     durs.push(...legDurs);
+    ends.push(coords.length - 1);
   }
-  return prepare(coords, durs, null, trip.summary.time);
+  const route = prepare(coords, durs, null, trip.summary.time);
+  if (ends.length > 1) route.stopIdx = ends[0];
+  return route;
 }
 
 function prepare(coords, durs, dists, totalDur) {
@@ -120,7 +141,25 @@ function prepare(coords, durs, dists, totalDur) {
   for (let i = 1; i < n; i++) {
     cumT[i] = durOk ? cumT[i - 1] + durs[i - 1] : (cumD[n - 1] ? cumD[i] / cumD[n - 1] * totalDur : 0);
   }
-  return { coords, cumT, cumD, duration: cumT[n - 1], distance: cumD[n - 1] };
+  // duration: kapıdan kapıya (molayla), drive: sadece direksiyon başında geçen süre.
+  return { coords, cumT, cumD, duration: cumT[n - 1], drive: cumT[n - 1], distance: cumD[n - 1] };
+}
+
+// Mola noktasını ikiye katlar: araba orada `minutes` dakika durur, sonraki her şey o kadar kayar.
+export function addBreak(route, minutes) {
+  const k = route.stopIdx;
+  if (k == null || !minutes) return route;
+  const sec = minutes * 60;
+  const dup = (arr) => [...Array.from(arr).slice(0, k + 1), ...Array.from(arr).slice(k)];
+  const start = route.cumT[k];
+  return {
+    ...route,
+    coords: dup(route.coords),
+    cumT: Float64Array.from(dup(route.cumT), (v, i) => (i > k ? v + sec : v)),
+    cumD: Float64Array.from(dup(route.cumD)),
+    duration: route.duration + sec,
+    stop: { start, end: start + sec, dist: route.cumD[k], lat: route.coords[k][0], lng: route.coords[k][1] },
+  };
 }
 
 function locate(arr, v) {
@@ -152,7 +191,7 @@ export function atTime(route, t) {
   return { pos, dist };
 }
 
-// Rotayı zamana göre eşit aralıklarla örnekler. En fazla ~400 nokta.
+// Rotayı zamana göre eşit aralıklarla örnekler. En fazla ~400 nokta. Molada `parked: true`.
 export function sampleRoute(route) {
   const step = Math.max(20, Math.min(120, route.duration / 380));
   const out = [];
@@ -161,9 +200,16 @@ export function sampleRoute(route) {
     const a = atDistance(route, Math.max(0, dist - 150));
     const b = atDistance(route, Math.min(route.distance, dist + 150));
     const heading = (a[0] === b[0] && a[1] === b[1]) ? (out.length ? out[out.length - 1].heading : 0) : bearing(a, b);
-    out.push({ t, lat: pos[0], lng: pos[1], dist, heading });
+    const s = { t, lat: pos[0], lng: pos[1], dist, heading };
+    if (stop && t >= stop.start && t < stop.end) s.parked = true;
+    out.push(s);
   };
-  for (let t = 0; t < route.duration; t += step) pushAt(t);
+  const { stop } = route;
+  const times = [];
+  for (let t = 0; t < route.duration; t += step) times.push(t);
+  // Molanın başı ve sonu tam zamanında örneklensin.
+  if (stop) times.push(...[stop.start, stop.end].filter((t) => t < route.duration && !times.includes(t)));
+  times.sort((a, b) => a - b).forEach(pushAt);
   pushAt(route.duration);
   return out;
 }

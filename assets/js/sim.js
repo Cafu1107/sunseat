@@ -5,20 +5,27 @@ import { weatherAt } from './weather.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function simulate({ samples, depart, car, opts, weather, detail = true }) {
+// Molada (s.parked) araba boştur: o dakikalar koltuk dozuna eklenmez, ama güneş açısı ve hava yine hesaplanır.
+// parkHeading: moladayken arabanın burnunun baktığı yön.
+export function simulate({ samples, depart, car, opts, weather, detail = true, parkHeading = null }) {
   const cabin = buildCabin(car, opts);
   const { seatKeys } = cabin;
   const dose = seatKeys.map(() => 0);
+  const legs = [seatKeys.map(() => 0)]; // moladan önce, moladan sonra
   const points = [];
   for (let i = 0; i < samples.length; i++) {
-    const s = samples[i];
+    const s = samples[i].parked && parkHeading != null ? { ...samples[i], heading: parkHeading } : samples[i];
     const ms = depart + s.t * 1000;
+    if (!s.parked && i && samples[i - 1].parked) legs.push(seatKeys.map(() => 0));
     const sun = sunPosition(ms, s.lat, s.lng);
     const w = weatherAt(weather, ms, s.lat, s.lng);
     const rel = wrap180(sun.azimuth - s.heading);
     const e = exposure(cabin, rel, sun.altitude, w ? w.cloud : 0);
     const dtMin = i < samples.length - 1 ? (samples[i + 1].t - s.t) / 60 : 0;
-    for (let k = 0; k < dose.length; k++) dose[k] += e.seats[k] * dtMin;
+    if (!s.parked) {
+      const leg = legs[legs.length - 1];
+      for (let k = 0; k < dose.length; k++) { dose[k] += e.seats[k] * dtMin; leg[k] += e.seats[k] * dtMin; }
+    }
     if (detail) {
       points.push({
         ...s, ms, dtMin,
@@ -28,7 +35,7 @@ export function simulate({ samples, depart, car, opts, weather, detail = true })
       });
     }
   }
-  return { seatKeys, dose, points };
+  return { seatKeys, dose, legs, points };
 }
 
 // Güneş nerede? Arabaya göre kaba yön.
@@ -49,6 +56,7 @@ export function findGlare(points) {
   let cur = null;
   const flush = () => { if (cur && cur.minutes >= 2) out.push(cur); cur = null; };
   for (const p of points) {
+    if (p.parked) continue;
     let kind = null;
     if (p.sunAlt > 0 && p.sunAlt <= 20 && Math.abs(p.rel) <= 30 && (p.cloud == null || p.cloud < 0.85)) kind = 'front';
     else if (p.sunAlt > 0 && p.sunAlt <= 15 && Math.abs(p.rel) >= 150 && (p.cloud == null || p.cloud < 0.85)) kind = 'mirror';
@@ -77,6 +85,7 @@ export function findTwilight(points) {
 export function armIndex(points, car, opts) {
   let dose = 0;
   for (const p of points) {
+    if (p.parked) continue;
     const uv = p.uv == null ? 1 : clamp(p.uv / 5, 0.15, 2);
     let w = opts.rhd ? p.win.fr : p.win.fl;
     if (car.roof === 'soft' && opts.roofOpen) w = Math.max(w, p.intensity * 0.9);
@@ -90,6 +99,7 @@ export function sweatLiters(points, durationSec) {
   if (!points.length) return { liters: 0, temp: null };
   let exp = 0, temps = 0, tn = 0, tw = 0;
   for (const p of points) {
+    if (p.parked) continue;
     const avg = p.seats.reduce((a, b) => a + b, 0) / p.seats.length;
     exp += avg * p.dtMin; tw += p.dtMin;
     if (p.temp != null) { temps += p.temp; tn++; }

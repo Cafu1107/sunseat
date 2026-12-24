@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate, sunSide, findGlare, findTwilight, seatFamily, armIndex, compareTrips } from '../assets/js/sim.js';
 import { CARS, drivesOnLeft } from '../assets/js/cars.js';
+import { tripCabin } from '../assets/js/cabin.js';
 
 test('sunSide', () => {
   assert.equal(sunSide(0, -5), 'none');
@@ -101,4 +102,40 @@ test('seatFamily: shade lovers get the coolest seats', () => {
   assert.equal(result[0].name, 'Driver');
   assert.equal(result.findIndex((p) => p && p.name === 'Ada'), 2);
   assert.equal(result.findIndex((p) => p && p.name === 'Can'), 1);
+});
+
+// Forty minutes north, a 30 minute break, forty minutes south.
+function withBreak(extra = {}) {
+  const samples = Array.from({ length: 111 }, (_, i) => ({
+    t: i * 60, lat: 41, lng: 29, dist: i * 1000, heading: i < 70 ? 0 : 180, ...(i >= 40 && i < 70 ? { parked: true } : {}),
+  }));
+  return simulate({ samples, depart: Date.parse('2026-06-21T15:00:00Z'), car: CARS[0], opts: {}, weather: null, ...extra });
+}
+
+test('a break: nobody is in the car, so it adds nothing to the seats', () => {
+  const r = withBreak();
+  assert.equal(r.legs.length, 2);
+  r.dose.forEach((d, i) => assert.ok(Math.abs(d - r.legs[0][i] - r.legs[1][i]) < 1e-9));
+  const driving = r.points.filter((p) => !p.parked).reduce((a, p) => a + p.seats[2] * p.dtMin, 0);
+  assert.ok(Math.abs(r.dose[2] - driving) < 1e-9);
+  assert.ok(r.points.some((p) => p.parked && p.sunAlt > 0), 'the sun is still followed');
+  // The road turns back after the break: the cool side changes.
+  const rearLeft = 2, rearRight = r.seatKeys.indexOf('rearRight');
+  assert.ok(r.legs[0][rearLeft] > r.legs[0][rearRight]);
+  assert.ok(r.legs[1][rearLeft] < r.legs[1][rearRight]);
+  assert.ok(compareTrips(r.legs[0], r.legs[1]).saved > 2);
+});
+
+test('a break: the car faces the chosen way and heats up like a parked car', () => {
+  const r = withBreak({ parkHeading: 90 });
+  assert.ok(r.points.every((p) => p.heading === (p.parked ? 90 : p.t < 4200 ? 0 : 180)));
+  assert.deepEqual(r.dose, withBreak().dose, 'the parking direction does not touch the seats');
+  const { temps } = tripCabin(r.points, 0.9);
+  assert.ok(temps[70] > temps[40] + 3, `${temps[40]} -> ${temps[70]}`);
+  assert.ok(temps[100] < temps[70], 'and cools down again on the road');
+});
+
+test('a break: no glare warnings while parked', () => {
+  const pts = Array.from({ length: 10 }, (_, i) => ({ ms: i * 6e4, dtMin: 1, dist: 0, sunAlt: 8, rel: 5, cloud: 0, parked: true }));
+  assert.deepEqual(findGlare(pts), []);
 });

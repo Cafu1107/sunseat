@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { haversine, bearing, atDistance, sampleRoute, decodePolyline, valhallaRoute, fetchRoutes } from '../assets/js/route.js';
+import { haversine, bearing, atDistance, sampleRoute, decodePolyline, valhallaRoute, fetchRoutes, addBreak } from '../assets/js/route.js';
 
 const ISTANBUL = [41.0082, 28.9784];
 const ANKARA = [39.9334, 32.8597];
@@ -139,4 +139,69 @@ test('fetchRoutes reports the first error when both services fail', async () => 
   try {
     await assert.rejects(fetchRoutes(FROM, TO), { code: 'busy' });
   } finally { restore(); }
+});
+
+// Two legs through a stop at 30.02: OSRM lists the stop once in the geometry and gives annotations per leg.
+const VIA = { lat: 40, lng: 30.02 };
+const OSRM_VIA = {
+  code: 'Ok',
+  routes: [{
+    duration: 300,
+    geometry: { coordinates: [[30, 40], [30.01, 40], [30.02, 40], [30.04, 40]] },
+    legs: [
+      { annotation: { duration: [50, 50], distance: [850, 850] } },
+      { annotation: { duration: [200], distance: [1700] } },
+    ],
+  }],
+};
+
+test('fetchRoutes: a stop goes between the two ends and is found on the route', async () => {
+  let asked;
+  const restore = mockFetch((url) => { asked = url; return json(OSRM_VIA); });
+  try {
+    const [r] = await fetchRoutes(FROM, TO, { via: VIA });
+    assert.ok(asked.includes('/30,40;30.02,40;30.04,40?'), asked);
+    assert.ok(!asked.includes('alternatives'), asked);
+    assert.equal(r.stopIdx, 2);
+    assert.equal(r.cumT[2], 100);
+    assert.equal(r.duration, 300);
+    assert.equal(r.distance, 3400);
+  } finally { restore(); }
+});
+
+test('fetchRoutes: the stop is still found when OSRM sends no annotations', async () => {
+  const bare = { ...OSRM_VIA, routes: [{ ...OSRM_VIA.routes[0], legs: [{}, {}] }] };
+  const restore = mockFetch(() => json(bare));
+  try {
+    const [r] = await fetchRoutes(FROM, TO, { via: VIA });
+    assert.equal(r.stopIdx, 2);
+  } finally { restore(); }
+});
+
+test('valhallaRoute: the first leg ends at the stop', () => {
+  const leg = (from, to, time) => ({ shape: encode(SHAPE.slice(from, to + 1)), maneuvers: [{ time, begin_shape_index: 0, end_shape_index: to - from }] });
+  const r = valhallaRoute({ summary: { time: 300 }, legs: [leg(0, 2, 100), leg(2, 3, 200)] });
+  assert.equal(r.coords.length, 4);
+  assert.equal(r.stopIdx, 2);
+  assert.ok(Math.abs(r.cumT[2] - 100) < 1e-9);
+});
+
+test('addBreak: everything after the stop shifts, the road stays the same', () => {
+  const r = straightRoute();
+  assert.equal(addBreak(r, 30), r, 'no stop, no break');
+  const b = addBreak({ ...r, drive: r.duration, stopIdx: 10 }, 30);
+  assert.equal(b.duration, r.duration + 1800);
+  assert.equal(b.drive, r.duration);
+  assert.equal(b.distance, r.distance);
+  assert.deepEqual([b.stop.start, b.stop.end], [600, 2400]);
+  assert.equal(b.cumT[10], 600);
+  assert.equal(b.cumT[11], 2400);
+  assert.equal(b.cumT[b.cumT.length - 1], b.duration);
+
+  const s = sampleRoute(b);
+  const parked = s.filter((p) => p.parked);
+  assert.equal(parked[0].t, 600);
+  assert.ok(parked.every((p) => p.t >= 600 && p.t < 2400 && p.lng === 31));
+  assert.ok(s.some((p) => p.t === 2400 && !p.parked), 'the drive goes on exactly when the break ends');
+  for (let i = 1; i < s.length; i++) assert.ok(s[i].t > s[i - 1].t, 'time must increase');
 });

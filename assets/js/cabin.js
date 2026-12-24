@@ -16,11 +16,11 @@ export function heatLoad(win, intensity, alt, absorb) {
   return clamp(0.62 * Math.min(1, glass / 1.1) + 0.38 * body, 0, 1);
 }
 
-// steps: [{ dtMin, load, tOut }]. Dönüş: her adımdaki kabin sıcaklığı.
+// steps: [{ dtMin, load, tOut, mode? }]. Adımın kendi modu varsa (yoldaki mola) o kullanılır. Dönüş: her adımdaki kabin sıcaklığı.
 export function integrate(steps, mode, startTemp) {
-  const { rise, tau } = CABIN_MODES[mode];
   let T = startTemp != null ? startTemp : (steps[0] ? steps[0].tOut : 24);
   return steps.map((s) => {
+    const { rise, tau } = CABIN_MODES[s.mode || mode];
     const eq = s.tOut + rise * s.load;
     T += (eq - T) * (1 - Math.exp(-s.dtMin / tau));
     return T;
@@ -33,6 +33,7 @@ export function tripCabin(points, absorb) {
     dtMin: i ? points[i - 1].dtMin : 0,
     load: heatLoad(p.win, p.intensity, p.sunAlt, absorb),
     tOut: p.temp != null ? p.temp : 24,
+    mode: i && points[i - 1].parked ? 'park' : 'drive',
   }));
   const temps = integrate(steps, 'drive');
   return { temps, max: Math.max(...temps), assumedTemp: points.every((p) => p.temp == null) };

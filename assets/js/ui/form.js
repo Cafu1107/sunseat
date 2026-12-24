@@ -1,11 +1,12 @@
 // Form: mola, kayıtlı ve hazır rotalar, araba ve renk seçimi, adres arama.
-import { refreshResults, run, setMode } from '../app.js';
 import { CARS, carById, COLORS, colorById, BODY_KEYS, setCustom, drivesOnLeft } from '../cars.js';
 import { t, getLang } from '../i18n.js';
 import { silhouetteSVG, escapeHtml } from '../render.js';
 import { searchPlaces } from '../route.js';
 import { $, store, reduceMotion, state, breakText, toast, award } from './core.js';
 import { map, placeText, placeMarkers, setPoint, recentPlaces, picking, startPick, finishPick, locateMe } from './map.js';
+import { setMode } from './mode.js';
+import { refreshResults, run } from './trip.js';
 
 // ---------- Mola ----------
 const STOP_MINUTES = [15, 30, 45, 60, 90, 120];

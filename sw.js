@@ -6,7 +6,7 @@ const SHELL = [
   'assets/js/app.js', 'assets/js/badges.js', 'assets/js/cabin.js', 'assets/js/cars.js', 'assets/js/features.js',
   'assets/js/i18n.js', 'assets/js/model.js', 'assets/js/park.js', 'assets/js/render.js', 'assets/js/route.js',
   'assets/js/share.js', 'assets/js/sim.js', 'assets/js/sound.js', 'assets/js/sun.js', 'assets/js/tan.js', 'assets/js/weather.js',
-  'assets/js/ui/core.js', 'assets/js/ui/family.js', 'assets/js/ui/form.js', 'assets/js/ui/link.js', 'assets/js/ui/map.js', 'assets/js/ui/results.js', 'assets/js/ui/return.js',
+  'assets/js/ui/core.js', 'assets/js/ui/family.js', 'assets/js/ui/form.js', 'assets/js/ui/link.js', 'assets/js/ui/map.js', 'assets/js/ui/mode.js', 'assets/js/ui/parking.js', 'assets/js/ui/results.js', 'assets/js/ui/return.js', 'assets/js/ui/trip.js',
 ];
 const API_HOSTS = ['router.project-osrm.org', 'valhalla1.openstreetmap.de', 'api.open-meteo.com', 'photon.komoot.io'];
 const CDN_HOSTS = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

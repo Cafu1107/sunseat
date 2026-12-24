@@ -1,5 +1,4 @@
 // Sonuç ekranı: hüküm, koltuk şeritleri, zaman kaydırıcısı ve küçük kartlar.
-import { run, computeAlts, selectRoute } from '../app.js';
 import { carById, colorById } from '../cars.js';
 import { renderCabin, moveCabinMarker, renderTan, renderSeason, renderBadges, dirName } from '../features.js';
 import { t, getLang } from '../i18n.js';
@@ -10,6 +9,7 @@ import { renderFamily } from './family.js';
 import { updateHash } from './link.js';
 import { carMarker, highlightAlt, paintRoute, paintMarker } from './map.js';
 import { renderReturn } from './return.js';
+import { run, computeAlts, selectRoute } from './trip.js';
 
 function renderAlts() {
   const box = $('alts');

@@ -1,5 +1,4 @@
 // Dönüş yolculuğu kartı.
-import { run } from '../app.js';
 import { carById } from '../cars.js';
 import { t, getLang } from '../i18n.js';
 import { heat, heatInk, escapeHtml } from '../render.js';
@@ -8,6 +7,7 @@ import { simulate, findGlare, compareTrips } from '../sim.js';
 import { fetchWeather } from '../weather.js';
 import { $, state, fmtTime, fmtDate, seatName, simOpts, inputValue } from './core.js';
 import { setStop, swapEnds } from './form.js';
+import { run } from './trip.js';
 
 // Varsayılan dönüş: aynı gün 18:00; yetişmiyorsa ertesi gün, gidişle aynı saatte.
 function defaultReturn() {

@@ -100,6 +100,22 @@
 
           <button type="button" class="swap trip-only" id="swapBtn" data-i18n-aria="form.swap" aria-label="Yönü çevir"><i class="ph ph-arrows-down-up"></i></button>
 
+          <div class="field place trip-only" id="stopField" hidden>
+            <div class="label-row">
+              <label for="stop" data-i18n="form.stop">Mola yeri</label>
+              <select id="stopMin" data-i18n-aria="form.stopMin" aria-label="Mola süresi"></select>
+            </div>
+            <div class="input-wrap">
+              <span class="pin pin-m" aria-hidden="true"><i class="ph-fill ph-coffee"></i></span>
+              <input id="stop" type="text" inputmode="search" data-i18n-ph="form.stopPh" placeholder="Bolu, Düzce..." aria-autocomplete="list" aria-controls="stopSuggest" aria-expanded="false" role="combobox">
+              <div class="field-tools">
+                <button type="button" class="tool" data-pick="stop" data-i18n-aria="pick.map" aria-label="Haritadan seç"><i class="ph ph-crosshair-simple"></i></button>
+                <button type="button" class="tool" id="stopRemove" data-i18n-aria="form.stopRemove" aria-label="Molayı kaldır"><i class="ph ph-x"></i></button>
+              </div>
+              <ul class="suggest" id="stopSuggest" role="listbox"></ul>
+            </div>
+          </div>
+
           <div class="field place trip-only">
             <label for="to" data-i18n="form.to">Nereye</label>
             <div class="input-wrap">
@@ -113,6 +129,7 @@
           </div>
         </fieldset>
 
+        <button type="button" class="link-btn stop-add trip-only" id="stopAdd"><i class="ph ph-coffee"></i> <span data-i18n="form.stopAdd">Mola ekle</span></button>
         <div class="presets trip-only" id="presets" role="group" data-i18n-aria="form.presets" aria-label="Hazır rotalar"></div>
         <p class="hint"><i class="ph ph-hand-tap"></i> <span data-i18n="form.mapHint">Tam nokta için kutudaki hedef işaretine bas ya da haritaya dokun.</span></p>
 
@@ -249,6 +266,21 @@
           </div>
           <dl class="trip-meta" id="tripMeta"></dl>
         </div>
+
+        <section class="stop-card reveal" id="stopCard" aria-labelledby="stopTitle" hidden>
+          <div class="stop-head">
+            <span class="pin-m stop-icon" aria-hidden="true"><i class="ph-fill ph-coffee"></i></span>
+            <div>
+              <h3 id="stopTitle"></h3>
+              <p id="stopWhen"></p>
+            </div>
+          </div>
+          <ul class="stop-tips">
+            <li><i class="ph ph-compass" aria-hidden="true"></i> <span id="stopPark"></span></li>
+            <li><i class="ph ph-arrows-left-right" aria-hidden="true"></i> <span id="stopSwap"></span></li>
+          </ul>
+          <p class="x-foot" data-i18n="stop.foot">Molada araba boş sayılır, koltuklara güneş yazılmaz. Kabin sıcaklığı grafiği molayı da gösterir.</p>
+        </section>
 
         <div class="cockpit reveal">
           <div class="car-view">

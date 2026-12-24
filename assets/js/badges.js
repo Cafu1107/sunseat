@@ -14,6 +14,7 @@ export const BADGES = [
   { id: 'engineer', icon: 'ph-wrench' },
   { id: 'season',   icon: 'ph-snowflake' },
   { id: 'world',    icon: 'ph-globe-hemisphere-west' },
+  { id: 'break',    icon: 'ph-coffee' },
   { id: 'logo',     icon: 'ph-hand-pointing' },
 ];
 

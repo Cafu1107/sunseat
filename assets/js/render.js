@@ -213,6 +213,20 @@ export function drawStrip(canvas, points, seatIndex) {
     ctx.fillStyle = heat(points[i].seats[seatIndex] || 0);
     ctx.fillRect(Math.floor(x0), 0, Math.ceil(x1 - x0) + 1, h);
   }
+  // Mola: araba boş, güneş kimseye değmiyor. Taralı boşluk.
+  const from = points.findIndex((p) => p.parked);
+  if (from < 0) return;
+  const back = points.findIndex((p, i) => i > from && !p.parked);
+  const x0 = Math.round(points[from].t / total * w), x1 = Math.round(points[back < 0 ? points.length - 1 : back].t / total * w);
+  const css = getComputedStyle(canvas);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, h); ctx.clip();
+  ctx.fillStyle = css.getPropertyValue('--surface-2'); ctx.fillRect(x0, 0, x1 - x0, h);
+  ctx.strokeStyle = css.getPropertyValue('--muted'); ctx.lineWidth = 1.5; ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  for (let x = x0 - h; x < x1; x += 7) { ctx.moveTo(x, h); ctx.lineTo(x + h, 0); }
+  ctx.stroke();
+  ctx.restore();
 }
 
 // ---------- Aile modu mini araba ----------

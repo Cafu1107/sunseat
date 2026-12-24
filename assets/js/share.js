@@ -1,5 +1,5 @@
 // 1080x1350 paylaşım kartı (Instagram dikey). Saf canvas, dış kütüphane yok.
-import { heat } from './render.js';
+import { heat, heatInk } from './render.js';
 
 function wrap(ctx, text, maxW) {
   const words = text.split(' ');
@@ -79,7 +79,7 @@ export async function makeShareCard(d) {
     const rowY = y + i * rowH;
     ctx.fillStyle = heat(s.avg);
     roundRect(ctx, P, rowY, 64, 64, 14); ctx.fill();
-    ctx.fillStyle = s.avg > 0.6 ? '#fff' : '#16191c';
+    ctx.fillStyle = heatInk(s.avg);
     ctx.font = `700 22px ${mono}`;
     ctx.textAlign = 'center';
     ctx.fillText(`${Math.round(s.avg * 100)}%`, P + 32, rowY + 40);

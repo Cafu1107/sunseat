@@ -5,7 +5,7 @@ import { tripCabin } from './cabin.js';
 import { tanMap, PARTS } from './tan.js';
 import { seasonScan } from './sim.js';
 import { BADGES, hasBadge, badgeCount } from './badges.js';
-import { heat, lineChart, attachLineHover, tanFigure, parkRose, escapeHtml } from './render.js';
+import { heat, heatInk, lineChart, attachLineHover, tanFigure, parkRose, escapeHtml } from './render.js';
 
 const $ = (id) => document.getElementById(id);
 const fmtTime = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
@@ -106,7 +106,7 @@ export function renderSeason({ samples, depart, car, opts, seatKeys, totalMin, m
     html += `<tr class="${i === mySeat ? 'is-mine' : ''}"><th scope="row" class="row">${escapeHtml(t('seat.' + k))}</th>`;
     cols.forEach((c) => {
       const v = totalMin ? c.dose[i] / totalMin : 0;
-      html += `<td class="${v > 0.6 ? 'hot' : ''}" style="background:${heat(v)}" title="${escapeHtml(t('season.cell', { seat: t('seat.' + k), season: name(c), min: r0(c.dose[i]) }))}">${r0(c.dose[i])}</td>`;
+      html += `<td style="background:${heat(v)};color:${heatInk(v)}" title="${escapeHtml(t('season.cell', { seat: t('seat.' + k), season: name(c), min: r0(c.dose[i]) }))}">${r0(c.dose[i])}</td>`;
     });
     html += '</tr>';
   });

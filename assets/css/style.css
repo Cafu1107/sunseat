@@ -893,7 +893,6 @@ html[data-mode="park"] .lane { display: none; }
 .season th i { display: block; font-size: 18px; color: var(--accent-strong); margin: 0 auto 2px; }
 .season th.row { text-align: left; font-weight: 600; padding-right: 6px; }
 .season td { text-align: center; font: 700 12px var(--font-mono); padding: 7px 4px; border-radius: 7px; }
-.season td.hot { color: #fff; }
 .season tr.is-mine th.row { color: var(--ink); }
 .season tr.is-mine th.row::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-strong); margin-right: 6px; vertical-align: middle; }
 

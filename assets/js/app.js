@@ -3,7 +3,7 @@ import { CARS, carById, COLORS, colorById, BODY_KEYS, setCustom, CUSTOM_DEFAULT,
 import { fetchRoutes, sampleRoute, searchPlaces, reversePlace, haversine } from './route.js';
 import { fetchWeather } from './weather.js';
 import { simulate, findGlare, findTwilight, armIndex, sweatLiters, departureScan, seatFamily, sunSide, compareTrips } from './sim.js';
-import { heat, refreshHeatBase, silhouetteSVG, buildCarView, drawStrip, familyCarSVG, escapeHtml, skyAt } from './render.js';
+import { heat, heatInk, refreshHeatBase, silhouetteSVG, buildCarView, drawStrip, familyCarSVG, escapeHtml, skyAt } from './render.js';
 import { makeShareCard } from './share.js';
 import { parkScan } from './park.js';
 import { unlock } from './badges.js';
@@ -1340,8 +1340,8 @@ function paintReturn(sim, depart, end) {
   else html = t('ret.switch', { a: seat(c.out), b: seat(c.back), min: min(out[c.out] + back[c.back]), c: seat(c.stay), stay: min(c.sum[c.stay]) });
   $('retText').innerHTML = html;
 
-  const outMin = state.route.duration / 60, backMin = state.ret.route.duration / 60;
-  const cell = (d, total) => { const v = total ? d / total : 0; return `<td class="${v > 0.6 ? 'hot' : ''}" style="background:${heat(v)}">${min(d)}</td>`; };
+  const outMin = state.route.drive / 60, backMin = state.ret.route.duration / 60;
+  const cell = (d, total) => { const v = total ? d / total : 0; return `<td style="background:${heat(v)};color:${heatInk(v)}">${min(d)}</td>`; };
   const head = [[t('ret.out'), fmtTime(state.depart)], [t('ret.back'), fmtTime(depart)], [t('ret.total'), t('tl.minutes')]];
   $('retTable').innerHTML = `<thead><tr><td></td>${head.map(([a, b]) => `<th scope="col">${escapeHtml(a)}<small>${escapeHtml(b)}</small></th>`).join('')}</tr></thead><tbody>`
     + state.sim.seatKeys.map((k, i) => `<tr class="${i === state.mySeat ? 'is-mine' : ''}"><th scope="row" class="row">${escapeHtml(t('seat.' + k))}</th>${cell(out[i], outMin)}${cell(back[i], backMin)}${cell(c.sum[i], outMin + backMin)}</tr>`).join('')

@@ -33,6 +33,11 @@ export function heatRGB(v) {
   return STOPS[STOPS.length - 1][1];
 }
 export const heat = (v) => `rgb(${heatRGB(v).join(',')})`;
+// Isı renginin üstündeki yazı: hangisi daha okunaklıysa, siyah ya da beyaz (her zaman en az 4,5:1).
+export function heatInk(v) {
+  const [r, g, b] = heatRGB(v).map((c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
+}
 
 // ---------- Yardımcılar ----------
 function el(name, attrs = {}, parent) {
@@ -175,7 +180,7 @@ export function buildCarView(svg, car, seatLabels, compassLabels, paint, rhd = f
         const v = p.seats[i] || 0;
         s.r.style.fill = heat(v);
         s.tx.textContent = `${Math.round(v * 100)}%`;
-        s.tx.style.fill = v > 0.6 ? '#fff' : '';
+        s.tx.style.fill = heatInk(v);
         s.mine.setAttribute('visibility', i === mySeat ? 'visible' : 'hidden');
       });
     },
@@ -223,7 +228,7 @@ export function familyCarSVG(car, assignment, labels, rhd = false) {
     const a = assignment[i];
     const name = a ? a.name.slice(0, w < 30 ? 3 : 6) : '';
     out += `<rect class="cv-seat" x="${sx}" y="${sy}" width="${w}" height="${sh}" rx="8" style="fill:${heat(a ? a.v : 0)}"/>`;
-    out += `<text class="cv-seat-label" x="${sx + w / 2}" y="${sy + sh / 2 + 3.5}" style="font-size:${w < 30 ? 8 : 10}px${a && a.v > 0.6 ? ';fill:#fff' : ''}">${escapeHtml(name)}</text>`;
+    out += `<text class="cv-seat-label" x="${sx + w / 2}" y="${sy + sh / 2 + 3.5}" style="font-size:${w < 30 ? 8 : 10}px;fill:${heatInk(a ? a.v : 0)}">${escapeHtml(name)}</text>`;
   });
   out += '</svg>';
   return out;
